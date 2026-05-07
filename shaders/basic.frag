@@ -2,6 +2,7 @@
 
 in vec3 vFragPos;
 in vec3 vNormal;
+in vec2 vTexCoord;
 
 out vec4 FragColor;
 
@@ -9,6 +10,8 @@ uniform vec3 uLightPos;
 uniform vec3 uViewPos;
 uniform vec3 uLightColor;
 uniform vec3 uObjectColor;
+uniform bool uUseTexture;
+uniform sampler2D uTexture;
 
 void main()
 {
@@ -24,6 +27,10 @@ void main()
     vec3 diffuse = diff * uLightColor;
     vec3 specular = 0.35 * spec * uLightColor;
 
-    vec3 color = (ambient + diffuse + specular) * uObjectColor;
+    vec3 baseColor = uObjectColor;
+    if (uUseTexture) {
+        baseColor = texture(uTexture, vTexCoord).rgb;
+    }
+    vec3 color = (ambient + diffuse + specular) * baseColor;
     FragColor = vec4(color, 1.0);
 }
