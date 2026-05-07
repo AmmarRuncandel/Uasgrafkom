@@ -1,0 +1,21 @@
+Windows Setup (PowerShell, Run as needed)
+
+1) Install requirements
+
+winget install --id Microsoft.VisualStudio.2022.Community -e --source winget --accept-package-agreements --accept-source-agreements --silent --override "--add Microsoft.VisualStudio.Workload.NativeDesktop --includeRecommended --passive --wait --norestart"
+winget install --id Kitware.CMake -e --source winget --accept-package-agreements --accept-source-agreements --silent
+winget install --id Ninja-build.Ninja -e --source winget --accept-package-agreements --accept-source-agreements --silent
+winget install --id Python.Python.3.12 -e --source winget --accept-package-agreements --accept-source-agreements --silent
+winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements --silent
+
+2) Build (Visual Studio generator)
+
+Remove-Item -Recurse -Force build
+cmd /c '"C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 && cmake -S . -B build -G "Visual Studio 17 2022" && cmake --build build'
+
+3) Run
+
+.\build\Debug\IndomieSim.exe
+
+If you built Release:
+.\build\Release\IndomieSim.exe
