@@ -37,3 +37,6 @@ Desktop.ini
 *.log
 *.tmp
 *.temp
+
+# Mengizinkan file 3D model .obj di dalam folder assets untuk di-push
+!assets/**/*.obj

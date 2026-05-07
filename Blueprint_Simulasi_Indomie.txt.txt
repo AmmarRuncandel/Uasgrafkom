@@ -1,0 +1,212 @@
+SYSTEM ROLE & CONTEXT
+Bertindaklah sebagai Senior C++ OpenGL Graphics Engineer. Saya sedang membangun "Simulasi 3D Memasak Indomie Interaktif" menggunakan C++17, OpenGL 3.3 Core, GLFW, GLM, dan Assimp.
+
+VISI PROGRAM & SUDUT PANDANG (POV)
+
+Program menggunakan First-Person Flying Camera (bergerak dengan WASD, menoleh dengan mouse).
+
+Tidak ada render model tangan pemain. Interaksi dilakukan layaknya "telekinesis" di mana pengguna menekan tombol angka (1-6) di keyboard, lalu sistem akan memicu State Machine yang menggerakkan objek (mengubah matriks translasi/skala/rotasi) secara otomatis menggunakan interpolasi waktu (delta time).
+
+INVENTARIS ASET (WAJIB GUNAKAN PATH INI)
+Model 3D (Assimp):
+
+assets/models/kompor/ (Akan ditaruh statis di atas meja)
+
+assets/models/panci/ (Di atas kompor)
+
+assets/models/mangkuk/ (Di sebelah kompor)
+
+assets/models/sendok/ (Di dalam/sebelah mangkuk)
+
+Geometri Primitif & Tekstur (stb_image):
+
+Meja Dapur: Kubus primitif memanjang dengan tekstur assets/textures/
+
+Bungkus Indomie: Balok pipih primitif dengan tekstur assets/textures/
+
+Blok Mie Mentah: Kubus primitif dengan tekstur assets/textures/
+
+Blok Mie Matang: Kubus yang sama, diubah scale-nya, dengan tekstur assets/textures/
+
+Partikel Api & Uap: 2D Quads (Billboarding) dengan assets/textures/api.png dan assets/
+
+ALUR KOREOGRAFI (STATE MACHINE LOGIC)
+
+State 0 (Idle): Objek statis di posisinya. Tunggu input [1].
+
+State 1 (Nyalakan Kompor): Tekan [1]. Render partikel api.png di bawah panci.obj.
+
+State 2 (Air Mendidih): Tekan [2]. Render partikel uap.png bergerak ke atas dari panci.
+
+State 3 (Buka Bungkus): Tekan [3]. Balok "Bungkus Indomie" hilang, digantikan oleh balok "Blok Mie Mentah" yang melayang keluar.
+
+State 4 (Rebus Mie): Tekan [4]. "Blok Mie Mentah" melakukan translasi masuk ke dalam panci.obj. Seiring waktu, ubah teksturnya menjadi mie_basah.jpg.
+
+State 5 (Sajikan): Tekan [5]. Blok mie basah melakukan translasi dari panci, melayang jatuh ke dalam mangkuk.obj.
+
+TUGAS ANDA SAAT INI (INCREMENTAL DEVELOPMENT - TAHAP 1)
+JANGAN tulis seluruh program sekaligus. Untuk merintis fondasi arsitektur yang bersih (clean code), berikan saya kode C++ lengkap hanya untuk bagian berikut:
+
+Buatkan class Camera (Camera.h dan Camera.cpp) yang mengurus matematika matriks View dan Projection, lengkap dengan navigasi WASD dan Mouse Pitch/Yaw.
+
+Buatkan class ModelLoader sederhana (Model.h dan Model.cpp) yang menggunakan pustaka Assimp untuk membaca file .obj dan memuat material/teksturnya ke dalam VBO/VAO OpenGL.
+
+Buatkan class Shader (Shader.h dan Shader.cpp) untuk membaca, mengompilasi, dan menggunakan Vertex & Fragment shader dasar.
+
+Pastikan kode mematuhi standar Modern OpenGL dan berikan komentar penjelasan bahasa Indonesia pada bagian logika vitalnya. Tunggu instruksi saya selanjutnya untuk menyatukannya ke main.cpp.
+
+
+KONTEKS LANJUTAN (TAHAP 2)
+Kerja bagus! Camera, ModelLoader, dan Shader sudah terimplementasi dengan baik. Sekarang kita akan menyatukan komponen-komponen tersebut ke dalam main.cpp untuk menata static scene (tata panggung awal) sebelum kita mengimplementasikan animasi State Machine.
+
+TUGAS ANDA SAAT INI (INCREMENTAL DEVELOPMENT - TAHAP 2)
+
+1. Update Shader (GLSL)
+Tolong berikan kode untuk shaders/basic.vert dan shaders/basic.frag yang mendukung:
+
+Input posisi, normal, dan koordinat tekstur (UV) dari Assimp.
+
+Pencahayaan Blinn-Phong sederhana (1 Point Light atau Directional Light).
+
+Texture mapping (Sampler2D) untuk membaca material .mtl dari .obj.
+
+2. Pembuatan main.cpp (Core Loop & Tata Letak)
+Buatkan main.cpp yang utuh dengan spesifikasi berikut:
+
+Inisialisasi GLFW, GLAD, OpenGL (aktifkan GL_DEPTH_TEST).
+
+Inisialisasi objek Camera dan atur agar dapat merespons pergerakan mouse serta tombol WASD melalui callback GLFW.
+
+Inisialisasi Shader menggunakan basic.vert dan basic.frag.
+
+Load 4 model menggunakan ModelLoader dengan path yang sudah disepakati sebelumnya: kompor, panci, mangkuk, dan sendok.
+
+3. Transformasi Matriks (Penempatan Objek)
+Di dalam Render Loop, tolong gunakan glm::translate, glm::scale, dan glm::rotate untuk mengatur tata letaknya secara logis (Anda bisa mengestimasi skalanya, nanti saya yang akan mengatur nilai eksaknya):
+
+Kompor: Berada di tengah bawah (misal: Y = 0.0).
+
+Panci: Diletakkan tepat di atas tungku kompor (translasi Y ke atas).
+
+Mangkuk: Diletakkan di sebelah kanan kompor.
+
+Sendok: Diletakkan di dalam atau menyender pada mangkuk.
+
+JANGAN tambahkan logika State Machine (memasak) terlebih dahulu. Fokus berikan saya file Shader dan main.cpp yang bisa memunculkan 4 objek tersebut di dalam ruang 3D dengan pencahayaan yang menyala.
+
+
+KONTEKS LANJUTAN (TAHAP 3: Primitif & Tekstur 2D)
+Sempurna. main.cpp kini sudah berhasil merender model .obj (Kompor, Panci, Mangkuk) dengan pencahayaan Blinn-Phong yang baik. Namun, scene kita masih melayang dan kehilangan "aktor" utama karena mereka berbasis bentuk primitif.
+
+Sebelum kita masuk ke logika animasi (State Machine), kita harus melengkapi sisa objek di dalam scene menggunakan geometri primitif bawaan OpenGL (Kubus dan Quad/Plane) yang dilapisi tekstur 2D.
+
+TUGAS ANDA SAAT INI (INCREMENTAL DEVELOPMENT - TAHAP 3)
+
+1. Pemuat Tekstur (stb_image)
+Buatkan fungsi C++ utilitas (misal: unsigned int loadTexture(char const * path)) menggunakan pustaka stb_image.h untuk membaca file gambar, men-generate OpenGL texture ID, dan mengatur wrapping/filtering (GL_REPEAT, GL_LINEAR).
+
+2. Inisialisasi VAO/VBO Primitif
+Di dalam main.cpp (atau file helper terpisah jika Anda mau), tolong buatkan data array verteks, normal, dan UV untuk:
+
+KUBUS (Cube): Untuk meja dapur, bungkus Indomie, dan blok mi.
+
+BIDANG DATAR 2D (Quad/Plane): Untuk partikel api dan uap air mendidih nantinya.
+Ikat data ini ke VAO dan VBO masing-masing.
+
+3. Update main.cpp (Menambah Aktor ke Panggung)
+Muat tekstur-tekstur berikut menggunakan fungsi loadTexture:
+
+texMeja: assets/textures/
+
+texBungkus: assets/textures/
+
+texMieKering: assets/textures/
+
+Di dalam Render Loop, tepat setelah me-render .obj, tolong render VAO Kubus dengan transformasi matriks (glm::translate, glm::scale) berikut:
+
+Meja Dapur: Buat scale kubus menjadi sangat lebar dan tipis (misal: X=10, Y=0.2, Z=5), posisikan di bawah kompor (Y = -0.1). Gunakan texMeja.
+
+Bungkus Indomie: Buat scale kubus seperti balok tipis/buku, letakkan tergeletak di atas meja di sebelah kiri kompor. Gunakan texBungkus.
+
+Blok Mie Mentah: Buat scale seperti balok mi keriting, posisikan tersembunyi (atau di dalam/di bawah bungkus Indomie) menggunakan texMieKering.
+
+JANGAN tambahkan logika State Machine (pergerakan memasak) dulu. Fokus berikan saya kode tambahan ini agar saat di-compile, meja dan bungkus Indomienya muncul di sebelah kompor dan panci.
+
+
+KONTEKS LANJUTAN (TAHAP 4: State Machine & Koreografi Animasi)
+Sempurna! Semua objek Kategori A (Model 3D) dan Kategori B (Primitif + Tekstur) kini sudah tampil dengan rapi di atas meja dapur.
+
+Sekarang kita akan mengimplementasikan inti dari simulasi ini: Interaksi berbasis State Machine dan Animasi Berbasis Waktu (Delta Time).
+
+TUGAS ANDA SAAT INI (INCREMENTAL DEVELOPMENT - TAHAP 4)
+
+1. Deklarasi State & Variabel Animasi
+Di bagian atas main.cpp (sebelum Render Loop), tolong buatkan variabel global/statis untuk mengontrol jalannya simulasi, contohnya:
+
+int currentStep = 0; (Mewakili status memasak 0 hingga 5).
+
+Variabel posisi untuk animasi, seperti: float noodlePosX, float noodlePosY, float noodleScale, dll.
+
+2. Penangkapan Input Keyboard
+Modifikasi fungsi processInput(GLFWwindow *window) agar bisa membaca input angka [1] sampai [5].
+
+Aturan Transisi: Pastikan pengguna harus menekan secara berurutan. (Contoh: if(glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS && currentStep == 0) { currentStep = 1; }).
+
+3. Logika Animasi (Di dalam Render Loop)
+Gunakan variabel waktu deltaTime untuk menganimasikan perpindahan objek secara mulus (linear interpolation sederhana). Buat logika switch(currentStep) atau if-else untuk mengatur skenario berikut:
+
+Step 0 (Idle): Bungkus Indomie utuh di meja. Blok mie mentah disembunyikan.
+
+Step 1 (Kompor Nyala): Tekan [1]. (Untuk saat ini, cukup ubah warna ambient kompor menjadi sedikit kemerahan sebagai tanda nyala, sistem partikel api akan kita kerjakan di Tahap 5).
+
+Step 2 (Air Mendidih): Tekan [2]. (Persiapan untuk efek uap nanti).
+
+Step 3 (Buka Bungkus): Tekan [3]. Sembunyikan objek "Bungkus Indomie". Munculkan objek "Blok Mie Mentah" di posisi bungkus tadi.
+
+Step 4 (Rebus Mie): Tekan [4]. Animasikan translasi noodlePosX dan noodlePosY agar "Blok Mie Mentah" melayang dan masuk perlahan ke dalam titik koordinat "Panci". Setelah sampai di dalam panci, ganti teksturnya menggunakan texMieBasah dan perbesar noodleScale secara perlahan seolah mie tersebut mengembang.
+
+Step 5 (Sajikan): Tekan [5]. Animasikan translasi blok mie (yang sudah basah/matang) bergerak naik keluar dari panci, lalu melayang turun masuk ke dalam koordinat "Mangkuk".
+
+Instruksi Khusus:
+Tolong berikan HANYA bagian kode yang perlu ditambahkan atau diubah (variabel global, fungsi input, dan blok transformasi Render Loop). Jangan tulis ulang seluruh file main.cpp jika tidak perlu agar tidak kepanjangan. Beri komentar penjelasan yang jelas pada perhitungan matriks translasinya.
+
+
+KONTEKS LANJUTAN (TAHAP 5 - FINAL: Spesial Efek & Shader Tingkat Lanjut)
+Luar biasa! Logika State Machine dan animasi matriks translasi sudah berjalan mulus. Objek sekarang bisa bergerak dari meja ke panci, lalu ke mangkuk.
+
+Sekarang adalah tahap penyempurnaan visual (Overkill Features). Kita akan menambahkan air mendidih dan sistem partikel sederhana menggunakan Billboarding.
+
+TUGAS ANDA SAAT INI (INCREMENTAL DEVELOPMENT - TAHAP 5)
+
+1. Shader Air Mendidih (water.vert & water.frag)
+Buatkan sepasang shader baru khusus untuk air.
+
+Di water.vert, manipulasi posisi verteks Y menggunakan fungsi matematika: pos.y += sin(time * frequency + pos.x) * amplitude;. Gunakan seragam (uniform) time dari glfwGetTime().
+
+Di water.frag, berikan warna kebiruan/putih yang semi-transparan (alpha < 1.0) untuk menyimulasikan air.
+
+2. Sistem Partikel / Billboarding Sederhana
+Buatkan fungsi atau struktur dasar untuk me-render objek 2D Quad agar selalu menghadap kamera (Billboarding). Rumus dasarnya adalah menghapus rotasi pada Model/View Matrix atau mengatur vektor normal Quad agar selalu berlawanan arah dengan cameraFront.
+
+3. Integrasi ke main.cpp
+
+Inisialisasi Air: Buat VAO/VBO untuk bidang datar (Grid/Plane beresolusi cukup tinggi agar gelombang terlihat). Posisikan Plane ini di dalam panci.obj.
+
+Integrasi State Machine:
+
+Jika currentStep >= 1 (Kompor Nyala): Render Quad "Api" menggunakan texApi di bawah panci. Terapkan teknik billboarding.
+
+Jika currentStep >= 2 (Air Mendidih): Gunakan water.vert untuk me-render Plane air di dalam panci. Kirim uniform time ke shader ini setiap frame agar airnya bergelombang. Render juga Quad "Uap" menggunakan texUap melayang ke atas dari panci (gunakan deltaTime untuk membuat posisi Y uap terus naik perlahan).
+
+Instruksi Khusus:
+Berikan kode water.vert secara lengkap. Untuk main.cpp, berikan hanya tambahan blok inisialisasi VAO air/partikel, rumusan billboarding, dan blok if-else di dalam Render Loop yang merender efek-efek ini berdasarkan currentStep.
+
+
+IZIN KHUSUS UNTUK VFX (Visual Effects):
+Untuk efek minor seperti Uap Panas dan Percikan Air, atau bahkan efek minor lainnya yang tidak ada dalam asset namun dibutuhkan untuk optimasi program Anda DILARANG meminta atau menggunakan file .png eksternal. Anda diberikan KEBEBASAN PENUH untuk menciptakan efek tersebut secara procedural murni menggunakan kode.
+
+Silakan gunakan algoritma Noise (seperti Perlin/Simplex) di Fragment Shader untuk membuat uap.
+
+Silakan gunakan Particle System berbasis matematika fisika (Velocity & Gravity) pada titik primitif (GL_POINTS atau Quad kecil) untuk efek percikan.
+
+dan jika ada ketidak lengkapan malah di bagian asset penting dari alur program, abaikan saja dan lewati, akrena kemungkinan itu hanya asset obj minor atau tekstur minor
