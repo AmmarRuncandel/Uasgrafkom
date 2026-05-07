@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
+if (POLICY CMP0091)
+    cmake_policy(SET CMP0091 NEW)
+endif()
+
 project(IndomieSim LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -42,7 +46,7 @@ FetchContent_Declare(
     GIT_TAG master
 )
 
-FetchContent_MakeAvailable(glfw glm stb)
+FetchContent_MakeAvailable(glfw)
 
 FetchContent_GetProperties(glad)
 if (NOT glad_POPULATED)
@@ -51,6 +55,21 @@ if (NOT glad_POPULATED)
 endif()
 
 glad_add_library(glad_gl_core_33 REPRODUCIBLE API gl:core=3.3)
+
+FetchContent_GetProperties(glm)
+if (NOT glm_POPULATED)
+    FetchContent_Populate(glm)
+endif()
+
+add_library(glm INTERFACE)
+target_include_directories(glm INTERFACE
+    ${glm_SOURCE_DIR}
+)
+
+FetchContent_GetProperties(stb)
+if (NOT stb_POPULATED)
+    FetchContent_Populate(stb)
+endif()
 
 add_library(stb_image INTERFACE)
 target_include_directories(stb_image INTERFACE
@@ -68,7 +87,7 @@ target_include_directories(IndomieSim PRIVATE
 target_link_libraries(IndomieSim PRIVATE
     glad_gl_core_33
     glfw
-    glm::glm
+    glm
     stb_image
     OpenGL::GL
 )

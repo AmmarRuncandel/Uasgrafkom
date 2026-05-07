@@ -310,12 +310,9 @@ int main() {
 
         glUseProgram(program);
 
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::rotate(model, currentFrame * glm::radians(20.0f), glm::vec3(0.3f, 1.0f, 0.0f));
         glm::mat4 view = glm::lookAt(state.camera.position, state.camera.position + state.camera.front, state.camera.up);
         glm::mat4 proj = glm::perspective(glm::radians(state.camera.fov), 800.0f / 600.0f, 0.1f, 100.0f);
 
-        glUniformMatrix4fv(glGetUniformLocation(program, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         glUniformMatrix4fv(glGetUniformLocation(program, "uView"), 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(glGetUniformLocation(program, "uProj"), 1, GL_FALSE, glm::value_ptr(proj));
 
@@ -323,10 +320,103 @@ int main() {
         glUniform3fv(glGetUniformLocation(program, "uLightPos"), 1, glm::value_ptr(lightPos));
         glUniform3fv(glGetUniformLocation(program, "uViewPos"), 1, glm::value_ptr(state.camera.position));
         glUniform3f(glGetUniformLocation(program, "uLightColor"), 1.0f, 1.0f, 1.0f);
-        glUniform3f(glGetUniformLocation(program, "uObjectColor"), 0.95f, 0.75f, 0.35f);
 
-        glBindVertexArray(vao);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+        auto drawCube = [&](const glm::mat4& model, const glm::vec3& color) {
+            glUniformMatrix4fv(glGetUniformLocation(program, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+            glUniform3fv(glGetUniformLocation(program, "uObjectColor"), 1, glm::value_ptr(color));
+            glBindVertexArray(vao);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+        };
+
+        glm::mat4 floorModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.6f, 0.0f));
+        floorModel = glm::scale(floorModel, glm::vec3(6.0f, 0.2f, 6.0f));
+        drawCube(floorModel, glm::vec3(0.4f, 0.4f, 0.45f));
+
+        glm::mat4 stoveModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, -0.1f, 0.0f));
+        stoveModel = glm::scale(stoveModel, glm::vec3(1.2f, 0.4f, 1.2f));
+        drawCube(stoveModel, glm::vec3(0.15f, 0.15f, 0.18f));
+
+        glm::mat4 burnerModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.15f, 0.0f));
+        burnerModel = glm::scale(burnerModel, glm::vec3(0.7f, 0.08f, 0.7f));
+        drawCube(burnerModel, glm::vec3(0.08f, 0.08f, 0.1f));
+
+        glm::mat4 knobLeft = glm::translate(glm::mat4(1.0f), glm::vec3(-1.2f, -0.05f, 0.55f));
+        knobLeft = glm::scale(knobLeft, glm::vec3(0.15f, 0.08f, 0.15f));
+        drawCube(knobLeft, glm::vec3(0.25f, 0.25f, 0.28f));
+
+        glm::mat4 knobRight = glm::translate(glm::mat4(1.0f), glm::vec3(-0.4f, -0.05f, 0.55f));
+        knobRight = glm::scale(knobRight, glm::vec3(0.15f, 0.08f, 0.15f));
+        drawCube(knobRight, glm::vec3(0.25f, 0.25f, 0.28f));
+
+        glm::mat4 potModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.35f, 0.0f));
+        potModel = glm::scale(potModel, glm::vec3(0.6f, 0.5f, 0.6f));
+        drawCube(potModel, glm::vec3(0.6f, 0.6f, 0.62f));
+
+        glm::mat4 potLid = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.65f, 0.0f));
+        potLid = glm::scale(potLid, glm::vec3(0.62f, 0.08f, 0.62f));
+        drawCube(potLid, glm::vec3(0.55f, 0.55f, 0.58f));
+
+        glm::mat4 handleLeft = glm::translate(glm::mat4(1.0f), glm::vec3(-1.15f, 0.38f, 0.0f));
+        handleLeft = glm::scale(handleLeft, glm::vec3(0.2f, 0.08f, 0.1f));
+        drawCube(handleLeft, glm::vec3(0.2f, 0.2f, 0.22f));
+
+        glm::mat4 handleRight = glm::translate(glm::mat4(1.0f), glm::vec3(-0.45f, 0.38f, 0.0f));
+        handleRight = glm::scale(handleRight, glm::vec3(0.2f, 0.08f, 0.1f));
+        drawCube(handleRight, glm::vec3(0.2f, 0.2f, 0.22f));
+
+        glm::mat4 waterModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.45f, 0.0f));
+        waterModel = glm::scale(waterModel, glm::vec3(0.5f, 0.1f, 0.5f));
+        drawCube(waterModel, glm::vec3(0.15f, 0.35f, 0.55f));
+
+        glm::mat4 noodleModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, 0.0f, -0.4f));
+        noodleModel = glm::rotate(noodleModel, currentFrame * glm::radians(20.0f), glm::vec3(0.3f, 1.0f, 0.0f));
+        noodleModel = glm::scale(noodleModel, glm::vec3(0.45f, 0.2f, 0.8f));
+        drawCube(noodleModel, glm::vec3(0.95f, 0.75f, 0.35f));
+
+        glm::mat4 bowlModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, -0.15f, 0.6f));
+        bowlModel = glm::scale(bowlModel, glm::vec3(0.6f, 0.18f, 0.6f));
+        drawCube(bowlModel, glm::vec3(0.85f, 0.85f, 0.88f));
+
+        glm::mat4 bowlRim = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, -0.02f, 0.6f));
+        bowlRim = glm::scale(bowlRim, glm::vec3(0.65f, 0.06f, 0.65f));
+        drawCube(bowlRim, glm::vec3(0.9f, 0.9f, 0.92f));
+
+        glm::mat4 noodleCooked = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, 0.08f, 0.6f));
+        noodleCooked = glm::scale(noodleCooked, glm::vec3(0.5f, 0.08f, 0.5f));
+        drawCube(noodleCooked, glm::vec3(0.95f, 0.78f, 0.38f));
+
+        glm::mat4 packModel = glm::translate(glm::mat4(1.0f), glm::vec3(1.6f, -0.05f, -0.5f));
+        packModel = glm::rotate(packModel, glm::radians(15.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        packModel = glm::scale(packModel, glm::vec3(0.6f, 0.2f, 0.35f));
+        drawCube(packModel, glm::vec3(0.9f, 0.1f, 0.1f));
+
+        glm::mat4 seasoningModel = glm::translate(glm::mat4(1.0f), glm::vec3(1.4f, 0.02f, -0.1f));
+        seasoningModel = glm::rotate(seasoningModel, glm::radians(-10.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+        seasoningModel = glm::scale(seasoningModel, glm::vec3(0.35f, 0.05f, 0.2f));
+        drawCube(seasoningModel, glm::vec3(0.95f, 0.9f, 0.2f));
+
+        glm::mat4 spoonHandle = glm::translate(glm::mat4(1.0f), glm::vec3(0.2f, -0.1f, 1.2f));
+        spoonHandle = glm::rotate(spoonHandle, glm::radians(20.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        spoonHandle = glm::scale(spoonHandle, glm::vec3(0.5f, 0.05f, 0.08f));
+        drawCube(spoonHandle, glm::vec3(0.75f, 0.75f, 0.8f));
+
+        glm::mat4 spoonHead = glm::translate(glm::mat4(1.0f), glm::vec3(0.55f, -0.08f, 1.25f));
+        spoonHead = glm::scale(spoonHead, glm::vec3(0.18f, 0.04f, 0.22f));
+        drawCube(spoonHead, glm::vec3(0.78f, 0.78f, 0.82f));
+
+        glm::mat4 forkHandle = glm::translate(glm::mat4(1.0f), glm::vec3(-0.1f, -0.1f, 1.1f));
+        forkHandle = glm::rotate(forkHandle, glm::radians(-15.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        forkHandle = glm::scale(forkHandle, glm::vec3(0.5f, 0.05f, 0.08f));
+        drawCube(forkHandle, glm::vec3(0.7f, 0.7f, 0.75f));
+
+        glm::mat4 forkHead = glm::translate(glm::mat4(1.0f), glm::vec3(-0.45f, -0.08f, 1.25f));
+        forkHead = glm::scale(forkHead, glm::vec3(0.2f, 0.04f, 0.2f));
+        drawCube(forkHead, glm::vec3(0.75f, 0.75f, 0.78f));
+
+        glm::mat4 wallBack = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.2f, -3.0f));
+        wallBack = glm::scale(wallBack, glm::vec3(8.0f, 3.0f, 0.2f));
+        drawCube(wallBack, glm::vec3(0.2f, 0.2f, 0.23f));
+
         glBindVertexArray(0);
 
         glfwSwapBuffers(window);
