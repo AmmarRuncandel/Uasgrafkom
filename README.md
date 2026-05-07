@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Simulasi 3D Memasak Indomie Interaktif Berbasis OpenGL
 
-## Getting Started
+Proyek ini adalah simulasi 3D interaktif untuk alur memasak Indomie secara sekuensial: menyalakan kompor, merebus air, memasukkan mi, hingga penyajian akhir. Implementasi awal dibangun dengan C++17, CMake, dan Modern OpenGL 3.3 Core Profile, dengan fondasi untuk Phong Lighting, Particle System, texture mapping, dan loading model 3D melalui Assimp.
 
-First, run the development server:
+## Fitur Awal
+
+- Render loop minimal dengan window OpenGL kosong.
+- Fondasi arsitektur clean untuk pengembangan state-driven animation.
+- Struktur awal yang siap dikembangkan ke lighting, objek 3D, dan efek partikel.
+
+## Build
+
+Pastikan dependensi dasar seperti GLFW dan GLAD tersedia di folder `vendor/`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cmake -S . -B build
+cmake --build build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Setelah build berhasil, jalankan executable `IndomieSim` dari folder output build Anda.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Kontrol
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Tombol | Fungsi |
+| --- | --- |
+| `W` / `A` / `S` / `D` | Navigasi kamera |
+| `Space` | Lanjut ke tahap memasak berikutnya |
+| `1` / `2` / `3` / `4` | Akses cepat tahap simulasi |
+| `Esc` | Keluar dari aplikasi |
 
-## Learn More
+## Kredit Pengembang
 
-To learn more about Next.js, take a look at the following resources:
+Kelompok 66:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Muhammad Adryan Suryaman
+- Yogi Nugraha
+- Muhammad Ziya Pasya Alghifari
+- Muhammad Ammar Luthfi Azzufar
