@@ -1,561 +1,303 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
-
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
-#include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <sstream>
-#include <algorithm>
-
+#include <cmath>
+#include <vector>
+#include <string>
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
+#include "Shader.h"
+#include "Camera.h"
+#include "Model.h"
+#include "Scene.h"
 
-namespace {
+static int   gW=1280,gH=720;
+static float gLX=640,gLY=360;
+static bool  gFirst=true;
+static Camera gCam(glm::vec3(0.f,1.2f,2.5f));
+static CookState gCS;
+static float gDT=0,gLF=0;
+static GLFWwindow* gWin=nullptr;
 
-struct Camera {
-    glm::vec3 position{0.0f, 0.0f, 3.0f};
-    glm::vec3 front{0.0f, 0.0f, -1.0f};
-    glm::vec3 up{0.0f, 1.0f, 0.0f};
-    glm::vec3 right{1.0f, 0.0f, 0.0f};
-    glm::vec3 worldUp{0.0f, 1.0f, 0.0f};
-    float yaw = -90.0f;
-    float pitch = 0.0f;
-    float fov = 45.0f;
+static void cbSize(GLFWwindow*,int w,int h){glViewport(0,0,w,h);gW=w;gH=h;}
+static void cbMouse(GLFWwindow*,double x,double y){
+    float fx=x,fy=y;
+    if(gFirst){gLX=fx;gLY=fy;gFirst=false;}
+    gCam.processMouseMovement(fx-gLX,gLY-fy);gLX=fx;gLY=fy;
+}
+static void cbScroll(GLFWwindow*,double,double y){gCam.processMouseScroll(y);}
 
-    void updateVectors() {
-        glm::vec3 newFront;
-        newFront.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-        newFront.y = sin(glm::radians(pitch));
-        newFront.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-        front = glm::normalize(newFront);
-        right = glm::normalize(glm::cross(front, worldUp));
-        up = glm::normalize(glm::cross(right, front));
+// Path resolver — cari aset dari lokasi exe maupun build/Release
+static std::string rp(const char* rel){
+    const char* bases[]={"./","../","../../","../../../"};
+    for(auto b:bases){
+        std::string p=std::string(b)+rel;
+        if(FILE*f=fopen(p.c_str(),"rb")){fclose(f);return p;}
     }
-};
-
-struct AppState {
-    Camera camera;
-    float lastX = 400.0f;
-    float lastY = 300.0f;
-    bool firstMouse = true;
-    float deltaTime = 0.0f;
-    float lastFrame = 0.0f;
-    bool packOpened = false;
-    bool eWasDown = false;
-    float openProgress = 0.0f;
-};
-
-std::string readTextFile(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::in);
-    if (!file.is_open()) {
-        return {};
-    }
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    return buffer.str();
+    std::cerr<<"[WARN] Not found: "<<rel<<"\n";
+    return rel;
 }
 
-std::filesystem::path resolveShaderPath(const std::string& relativePath) {
-    std::filesystem::path candidates[] = {
-        std::filesystem::path(relativePath),
-        std::filesystem::path("../") / relativePath,
-        std::filesystem::path("../../") / relativePath
+static void handleInput(){
+    CookState& s=gCS;float dt=gDT;
+    if(glfwGetKey(gWin,GLFW_KEY_ESCAPE)==GLFW_PRESS)glfwSetWindowShouldClose(gWin,true);
+    if(glfwGetKey(gWin,GLFW_KEY_W)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::FORWARD,dt);
+    if(glfwGetKey(gWin,GLFW_KEY_S)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::BACKWARD,dt);
+    if(glfwGetKey(gWin,GLFW_KEY_A)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::LEFT,dt);
+    if(glfwGetKey(gWin,GLFW_KEY_D)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::RIGHT,dt);
+    if(glfwGetKey(gWin,GLFW_KEY_Q)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::UP,dt);
+    if(glfwGetKey(gWin,GLFW_KEY_Z)==GLFW_PRESS)gCam.processKeyboard(CameraMovement::DOWN,dt);
+
+    auto edge=[&](int key,bool& was,int need)->bool{
+        bool now=glfwGetKey(gWin,key)==GLFW_PRESS;
+        bool f=now&&!was&&s.step==need;was=now;return f;
     };
-    for (const auto& path : candidates) {
-        if (std::filesystem::exists(path)) {
-            return path;
-        }
-    }
-    return {};
-}
-
-std::filesystem::path resolveTexturePath(const std::string& relativePath) {
-    std::filesystem::path candidates[] = {
-        std::filesystem::path(relativePath),
-        std::filesystem::path("assets") / relativePath,
-        std::filesystem::path("../assets") / relativePath,
-        std::filesystem::path("../../assets") / relativePath
-    };
-    for (const auto& path : candidates) {
-        if (std::filesystem::exists(path)) {
-            return path;
-        }
-    }
-    return {};
-}
-
-glm::vec3 lerp(const glm::vec3& a, const glm::vec3& b, float t) {
-    return a + (b - a) * t;
-}
-
-GLuint compileShader(GLenum type, const std::string& source) {
-    GLuint shader = glCreateShader(type);
-    const char* src = source.c_str();
-    glShaderSource(shader, 1, &src, nullptr);
-    glCompileShader(shader);
-
-    GLint success = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        char infoLog[512];
-        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
-        std::cerr << "Shader compilation failed: " << infoLog << "\n";
-    }
-    return shader;
-}
-
-GLuint createProgram(const std::string& vertSource, const std::string& fragSource) {
-    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertSource);
-    GLuint fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragSource);
-
-    GLuint program = glCreateProgram();
-    glAttachShader(program, vertexShader);
-    glAttachShader(program, fragmentShader);
-    glLinkProgram(program);
-
-    GLint success = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &success);
-    if (!success) {
-        char infoLog[512];
-        glGetProgramInfoLog(program, 512, nullptr, infoLog);
-        std::cerr << "Program linking failed: " << infoLog << "\n";
-    }
-
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-    return program;
-}
-
-GLuint loadTexture(const std::filesystem::path& path) {
-    if (path.empty()) {
-        return 0;
-    }
-
-    int width = 0;
-    int height = 0;
-    int channels = 0;
-    stbi_set_flip_vertically_on_load(true);
-    unsigned char* data = stbi_load(path.string().c_str(), &width, &height, &channels, 0);
-    if (!data) {
-        std::cerr << "Failed to load texture: " << path.string() << "\n";
-        return 0;
-    }
-
-    GLenum format = GL_RGB;
-    if (channels == 1) {
-        format = GL_RED;
-    } else if (channels == 3) {
-        format = GL_RGB;
-    } else if (channels == 4) {
-        format = GL_RGBA;
-    }
-
-    GLuint texture = 0;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    stbi_image_free(data);
-    return texture;
-}
-
-void framebufferSizeCallback(GLFWwindow*, int width, int height) {
-    glViewport(0, 0, width, height);
-}
-
-void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
-    auto* state = static_cast<AppState*>(glfwGetWindowUserPointer(window));
-    if (!state) {
-        return;
-    }
-
-    float x = static_cast<float>(xpos);
-    float y = static_cast<float>(ypos);
-
-    if (state->firstMouse) {
-        state->lastX = x;
-        state->lastY = y;
-        state->firstMouse = false;
-    }
-
-    float xoffset = x - state->lastX;
-    float yoffset = state->lastY - y;
-    state->lastX = x;
-    state->lastY = y;
-
-    const float sensitivity = 0.1f;
-    xoffset *= sensitivity;
-    yoffset *= sensitivity;
-
-    state->camera.yaw += xoffset;
-    state->camera.pitch += yoffset;
-
-    if (state->camera.pitch > 89.0f) {
-        state->camera.pitch = 89.0f;
-    }
-    if (state->camera.pitch < -89.0f) {
-        state->camera.pitch = -89.0f;
-    }
-
-    state->camera.updateVectors();
-}
-
-void scrollCallback(GLFWwindow* window, double, double yoffset) {
-    auto* state = static_cast<AppState*>(glfwGetWindowUserPointer(window));
-    if (!state) {
-        return;
-    }
-
-    state->camera.fov -= static_cast<float>(yoffset);
-    if (state->camera.fov < 20.0f) {
-        state->camera.fov = 20.0f;
-    }
-    if (state->camera.fov > 70.0f) {
-        state->camera.fov = 70.0f;
+    if(edge(GLFW_KEY_1,s.k1,0)){s.step=1;s.renderFire=true;s.fireTint={1.5f,0.4f,0.05f};}
+    if(edge(GLFW_KEY_2,s.k2,1)) s.step=2;
+    if(edge(GLFW_KEY_3,s.k3,2)){s.step=3;s.mX=0;s.mY=TS+0.10f;s.mZ=AZ;}
+    if(edge(GLFW_KEY_4,s.k4,3)) s.step=4;
+    if(edge(GLFW_KEY_5,s.k5,4)&&s.mieInPot){s.step=5;s.bumbuPartY=bowlAbove.y;}
+    if(edge(GLFW_KEY_6,s.k6,5)&&s.bumbuGone) s.step=6;
+    if(edge(GLFW_KEY_7,s.k7,6)&&s.mieInBowl){
+        s.step=7;s.renderFire=false;s.fireTint={1,1,1};
     }
 }
 
-// Menangani input dasar agar aplikasi bisa ditutup dengan ESC.
-void processInput(GLFWwindow* window, AppState& state) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, true);
+static void updateAnim(){
+    CookState& s=gCS;float dt=gDT;
+    if(s.step==4&&!s.mieInPot){
+        bool ok=mvTo(s.mX,potInside.x,s.SPD,dt)&mvTo(s.mY,potInside.y,s.SPD,dt)&mvTo(s.mZ,potInside.z,s.SPD,dt);
+        if(ok)s.mieInPot=true;
     }
+    if(s.step>=4&&s.mieInPot&&s.mScale<1.7f)s.mScale=std::min(s.mScale+0.2f*dt,1.7f);
 
-    bool eDown = glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS;
-    if (eDown && !state.eWasDown) {
-        state.packOpened = true;
+    if(s.step==5&&!s.bumbuGone){
+        bool ok=(mvTo(s.b1X,bowlAbove.x,s.SPD,dt)&mvTo(s.b1Y,bowlAbove.y,s.SPD,dt)&mvTo(s.b1Z,bowlAbove.z,s.SPD,dt))
+               &(mvTo(s.b2X,bowlAbove.x,s.SPD,dt)&mvTo(s.b2Y,bowlAbove.y,s.SPD,dt)&mvTo(s.b2Z,bowlAbove.z,s.SPD,dt));
+        if(ok)s.bumbuGone=true;
     }
-    state.eWasDown = eDown;
+    if(s.bumbuGone&&s.bumbuPartY>bowlInside.y)mvTo(s.bumbuPartY,bowlInside.y,1.5f,dt);
 
-    const float speed = 2.5f * state.deltaTime;
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-        state.camera.position += state.camera.front * speed;
+    if(s.step>=6&&!s.mieInBowl){
+        if(s.mY<AY+2.0f){mvTo(s.mY,AY+2.2f,s.SPD*2,dt);}
+        else{bool ok=mvTo(s.mX,bowlInside.x,s.SPD,dt)&mvTo(s.mY,bowlInside.y,s.SPD,dt)&mvTo(s.mZ,bowlInside.z,s.SPD,dt);if(ok)s.mieInBowl=true;}
     }
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-        state.camera.position -= state.camera.front * speed;
-    }
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        state.camera.position -= state.camera.right * speed;
-    }
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-        state.camera.position += state.camera.right * speed;
+    if(s.step==7){
+        if(!s.spoonInBowl){
+            bool ok=mvTo(s.spX,bowlInside.x,s.SPD,dt)&mvTo(s.spY,bowlInside.y+0.2f,s.SPD,dt)&mvTo(s.spZ,bowlInside.z,s.SPD,dt);
+            if(ok)s.spoonInBowl=true;
+        }else if(s.spoonAngle<720.f)s.spoonAngle+=130.f*dt;
     }
 }
 
-}  // namespace
-
-int main() {
-    AppState state;
-    state.camera.updateVectors();
-
-    if (!glfwInit()) {
-        std::cerr << "Failed to initialize GLFW\n";
-        return -1;
-    }
-
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-#endif
-
-    GLFWwindow* window = glfwCreateWindow(800, 600, "Simulasi 3D Memasak Indomie", nullptr, nullptr);
-    if (!window) {
-        std::cerr << "Failed to create GLFW window\n";
-        glfwTerminate();
-        return -1;
-    }
-
-    glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);
-    glfwSetWindowUserPointer(window, &state);
-    glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
-    glfwSetCursorPosCallback(window, mouseCallback);
-    glfwSetScrollCallback(window, scrollCallback);
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-
-    if (!gladLoadGL(glfwGetProcAddress)) {
-        std::cerr << "Failed to initialize GLAD\n";
-        glfwDestroyWindow(window);
-        glfwTerminate();
-        return -1;
-    }
-
+int main(){
+    glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
+    gWin=glfwCreateWindow(gW,gH,"Indomie Sim - Masak!",nullptr,nullptr);
+    if(!gWin){glfwTerminate();return -1;}
+    glfwMakeContextCurrent(gWin);glfwSwapInterval(1);
+    glfwSetFramebufferSizeCallback(gWin,cbSize);
+    glfwSetCursorPosCallback(gWin,cbMouse);
+    glfwSetScrollCallback(gWin,cbScroll);
+    glfwSetInputMode(gWin,GLFW_CURSOR,GLFW_CURSOR_DISABLED);
+    if(!gladLoadGL(glfwGetProcAddress)){glfwTerminate();return -1;}
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
 
-    const std::filesystem::path vertPath = resolveShaderPath("shaders/basic.vert");
-    const std::filesystem::path fragPath = resolveShaderPath("shaders/basic.frag");
-    const std::string vertSource = readTextFile(vertPath);
-    const std::string fragSource = readTextFile(fragPath);
-    if (vertSource.empty() || fragSource.empty()) {
-        std::cerr << "Failed to load shader sources.\n";
-        glfwDestroyWindow(window);
-        glfwTerminate();
-        return -1;
-    }
+    Shader sh (rp("shaders/basic.vert").c_str(),rp("shaders/basic.frag").c_str());
+    Shader wsh(rp("shaders/water.vert").c_str(),rp("shaders/water.frag").c_str());
 
-    GLuint program = createProgram(vertSource, fragSource);
+    Model mKompor (rp("assets/models/kompor_gas/Gas_Stove.obj").c_str());
+    Model mPanci  (rp("assets/models/panci/garnek.obj").c_str());
+    Model mMangkuk(rp("assets/models/mangkuk/Mia_017662_12cBowl_64k.obj").c_str());
+    Model mSendok (rp("assets/models/sendok/spoon.obj").c_str());
+    Model mKitchen(rp("assets/models/kitchen/tihnika.obj").c_str());
 
-    float vertices[] = {
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
-         0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f, 0.0f,
+    GLuint tPanci  =loadTex(rp("assets/models/panci/1.jpg").c_str());
+    GLuint tSendok =loadTex(rp("assets/models/sendok/spoon_albedo.jpg").c_str());
+    GLuint tBungkus=loadTex(rp("assets/textures/bungkus_indomie.png").c_str());
+    GLuint tKering =loadTex(rp("assets/textures/mie_kering.png").c_str());
+    GLuint tMiePan =loadTex(rp("assets/textures/masak_mie_dalam_panci.png").c_str());
+    GLuint tJadi   =loadTex(rp("assets/textures/mie_yang_sudah_jadi.png").c_str());
+    GLuint tBumbu1 =loadTex(rp("assets/textures/bumbu_1.png").c_str());
+    GLuint tBumbu2 =loadTex(rp("assets/textures/bumbu_2.png").c_str());
 
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f, 0.0f,
+    initPrimitives();
 
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  0.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f, 0.0f,
-
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 1.0f,
-         0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 1.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 0.0f,
-         0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f, 1.0f,
-
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f, 0.0f,
-        -0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 0.0f,
-        -0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f, 1.0f
-    };
-
-    GLuint vao = 0;
-    GLuint vbo = 0;
-    glGenVertexArrays(1, &vao);
-    glGenBuffers(1, &vbo);
-
-    glBindVertexArray(vao);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(0));
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    // Water grid
+    std::vector<float> pv;
+    {const int G=8;const float SZ=0.5f,ST=SZ*2/G;
+     for(int z=0;z<G;z++)for(int x=0;x<G;x++){
+       float x0=-SZ+x*ST,x1=x0+ST,z0=-SZ+z*ST,z1=z0+ST;
+       float u0=(float)x/G,u1=(float)(x+1)/G,v0=(float)z/G,v1=(float)(z+1)/G;
+       auto a=[&](float px,float pz,float u,float v){pv.insert(pv.end(),{px,0,pz,0,1,0,u,v});};
+       a(x0,z1,u0,v1);a(x1,z1,u1,v1);a(x0,z0,u0,v0);
+       a(x1,z1,u1,v1);a(x1,z0,u1,v0);a(x0,z0,u0,v0);
+    }}
+    GLuint plVAO,plVBO;
+    glGenVertexArrays(1,&plVAO);glGenBuffers(1,&plVBO);
+    glBindVertexArray(plVAO);glBindBuffer(GL_ARRAY_BUFFER,plVBO);
+    glBufferData(GL_ARRAY_BUFFER,(GLsizeiptr)(pv.size()*4),pv.data(),GL_STATIC_DRAW);
+    glVertexAttribPointer(0,3,GL_FLOAT,0,32,(void*)0);glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1,3,GL_FLOAT,0,32,(void*)12);glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2,2,GL_FLOAT,0,32,(void*)24);glEnableVertexAttribArray(2);
     glBindVertexArray(0);
+    GLsizei plCnt=(GLsizei)(pv.size()/8);
 
-    const std::filesystem::path packPath = resolveTexturePath("textures/bungkus indomie.png");
-    const std::filesystem::path seasoningPath1 = resolveTexturePath("textures/bumbu_1.png");
-    const std::filesystem::path seasoningPath2 = resolveTexturePath("textures/bumbu_2.png");
+    while(!glfwWindowShouldClose(gWin)){
+        float now=(float)glfwGetTime();
+        gDT=now-gLF;gLF=now;
+        handleInput();updateAnim();
 
-    GLuint packTexture = loadTexture(packPath);
-    GLuint seasoningTexture1 = loadTexture(seasoningPath1);
-    GLuint seasoningTexture2 = loadTexture(seasoningPath2);
+        glClearColor(0.06f,0.06f,0.09f,1);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
 
-    // Loop render utama: membersihkan framebuffer dengan warna gelap dan memproses input.
-    while (!glfwWindowShouldClose(window)) {
-        float currentFrame = static_cast<float>(glfwGetTime());
-        state.deltaTime = currentFrame - state.lastFrame;
-        state.lastFrame = currentFrame;
+        float asp=(float)gW/gH;
+        auto V=gCam.getViewMatrix();
+        auto P=gCam.getProjectionMatrix(asp);
 
-        if (state.packOpened) {
-            state.openProgress = std::min(1.0f, state.openProgress + state.deltaTime * 1.2f);
+        sh.use();
+        sh.setMat4("uView",V);sh.setMat4("uProj",P);
+        sh.setVec3("uLightPos",{1.5f,4.f,AZ+3.f});
+        sh.setVec3("uViewPos",gCam.position);
+        sh.setVec3("uLightColor",{1,1,1});
+
+        // KITCHEN BACKGROUND
+        {glm::mat4 M=glm::translate(glm::mat4(1),{0.f,AY-0.06f,AZ});
+         M=glm::scale(M,scaleKitchen);
+         drawModel(sh,mKitchen,M);}
+
+        // MEJA
+        {glm::mat4 M=glm::translate(glm::mat4(1),{0.f,AY,AZ});
+         M=glm::scale(M,{12,.12f,8});
+         drawCube(sh,M,{0.50f,0.36f,0.22f},false,0);}
+
+        // KOMPOR
+        {sh.setVec3("uLightColor",gCS.fireTint);
+         glm::mat4 M=glm::translate(glm::mat4(1),posKompor);
+         M=glm::scale(M,scaleKompor);
+         drawModel(sh,mKompor,M);
+         sh.setVec3("uLightColor",{1,1,1});}
+
+        // PANCI (manual tex - no mtl)
+        {glm::mat4 M=glm::translate(glm::mat4(1),posPanci);
+         M=glm::scale(M,scalePanci);
+         drawModelManual(sh,mPanci,M,tPanci);}
+
+        // MANGKUK
+        {glm::mat4 M=glm::translate(glm::mat4(1),posMangkuk);
+         M=glm::scale(M,scaleMangkuk);
+         drawModel(sh,mMangkuk,M);}
+
+        // SENDOK
+        {glm::mat4 M=glm::translate(glm::mat4(1),{gCS.spX,gCS.spY,gCS.spZ});
+         if(gCS.spoonInBowl)
+             M=glm::rotate(M,glm::radians(gCS.spoonAngle),{0.f,1.f,0.f});
+         M=glm::rotate(M,glm::radians(-50.f),{0.f,0.f,1.f});
+         M=glm::scale(M,scaleSendok);
+         drawModelManual(sh,mSendok,M,tSendok);}
+
+        // BUNGKUS (step 0-2)
+        if(gCS.step<3){
+            glm::mat4 M=glm::translate(glm::mat4(1),{-1.8f,TS+0.02f,AZ+0.5f});
+            M=glm::rotate(M,glm::radians(10.f),{0,1,0});
+            M=glm::scale(M,{1.1f,0.06f,1.5f});
+            drawCube(sh,M,{1,1,1},true,tBungkus);
         }
 
-        processInput(window, state);
+        // MIE (step 3+)
+        if(gCS.step>=3){
+            GLuint mt=tKering;
+            if(gCS.mieInBowl)mt=tJadi;
+            else if(gCS.mieInPot)mt=tMiePan;
+            float sxz=0.75f*gCS.mScale;
+            glm::mat4 M=glm::translate(glm::mat4(1),{gCS.mX,gCS.mY,gCS.mZ});
+            M=glm::scale(M,{sxz,0.13f,sxz});
+            drawCube(sh,M,{1,1,1},true,mt);
+        }
 
-        glClearColor(0.12f, 0.12f, 0.14f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // BUMBU QUAD billboard (step 3+, sebelum hilang)
+        if(gCS.step>=3&&!gCS.bumbuGone){
+            auto bb=[&](float x,float y,float z,GLuint t){
+                float ya=atan2f(gCam.position.x-x,gCam.position.z-z);
+                glm::mat4 M=glm::translate(glm::mat4(1),{x,y,z});
+                M=glm::rotate(M,ya,{0,1,0});M=glm::scale(M,{0.55f,0.75f,1});
+                drawQuad(sh,M,{1,1,1},true,t);
+            };
+            bb(gCS.b1X,gCS.b1Y,gCS.b1Z,tBumbu1);
+            bb(gCS.b2X,gCS.b2Y,gCS.b2Z,tBumbu2);
+        }
 
-        glUseProgram(program);
-
-        glm::mat4 view = glm::lookAt(state.camera.position, state.camera.position + state.camera.front, state.camera.up);
-        glm::mat4 proj = glm::perspective(glm::radians(state.camera.fov), 800.0f / 600.0f, 0.1f, 100.0f);
-
-        glUniformMatrix4fv(glGetUniformLocation(program, "uView"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(glGetUniformLocation(program, "uProj"), 1, GL_FALSE, glm::value_ptr(proj));
-
-        glm::vec3 lightPos(2.0f, 2.0f, 2.0f);
-        glUniform3fv(glGetUniformLocation(program, "uLightPos"), 1, glm::value_ptr(lightPos));
-        glUniform3fv(glGetUniformLocation(program, "uViewPos"), 1, glm::value_ptr(state.camera.position));
-        glUniform3f(glGetUniformLocation(program, "uLightColor"), 1.0f, 1.0f, 1.0f);
-
-        auto drawCube = [&](const glm::mat4& model, const glm::vec3& color, bool useTexture, GLuint texture) {
-            glUniformMatrix4fv(glGetUniformLocation(program, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
-            glUniform3fv(glGetUniformLocation(program, "uObjectColor"), 1, glm::value_ptr(color));
-            glUniform1i(glGetUniformLocation(program, "uUseTexture"), useTexture ? 1 : 0);
-            if (useTexture && texture != 0) {
-                glActiveTexture(GL_TEXTURE0);
-                glBindTexture(GL_TEXTURE_2D, texture);
-                glUniform1i(glGetUniformLocation(program, "uTexture"), 0);
+        // PARTIKEL BUMBU (step 5+)
+        if(gCS.bumbuGone&&gCS.bumbuPartY>bowlInside.y+0.01f){
+            float ya=atan2f(gCam.position.x-bowlInside.x,gCam.position.z-bowlInside.z);
+            for(int i=0;i<6;i++){
+                float ox=(i-2.5f)*0.07f,oz=(i%3-1)*0.05f;
+                float py=gCS.bumbuPartY-(float)i*0.11f;
+                if(py<bowlInside.y)continue;
+                glm::mat4 M=glm::translate(glm::mat4(1),{bowlInside.x+ox,py,bowlInside.z+oz});
+                M=glm::rotate(M,ya,{0,1,0});M=glm::scale(M,{0.10f,0.10f,1});
+                drawQuad(sh,M,{0.85f,0.42f,0.08f},false,0);
             }
-            glBindVertexArray(vao);
-            glDrawArrays(GL_TRIANGLES, 0, 36);
-        };
-
-        glm::mat4 floorModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.6f, 0.0f));
-        floorModel = glm::scale(floorModel, glm::vec3(6.0f, 0.2f, 6.0f));
-        drawCube(floorModel, glm::vec3(0.4f, 0.4f, 0.45f), false, 0);
-
-        glm::mat4 stoveModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, -0.1f, 0.0f));
-        stoveModel = glm::scale(stoveModel, glm::vec3(1.2f, 0.4f, 1.2f));
-        drawCube(stoveModel, glm::vec3(0.15f, 0.15f, 0.18f), false, 0);
-
-        glm::mat4 burnerModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.15f, 0.0f));
-        burnerModel = glm::scale(burnerModel, glm::vec3(0.7f, 0.08f, 0.7f));
-        drawCube(burnerModel, glm::vec3(0.08f, 0.08f, 0.1f), false, 0);
-
-        glm::mat4 knobLeft = glm::translate(glm::mat4(1.0f), glm::vec3(-1.2f, -0.05f, 0.55f));
-        knobLeft = glm::scale(knobLeft, glm::vec3(0.15f, 0.08f, 0.15f));
-        drawCube(knobLeft, glm::vec3(0.25f, 0.25f, 0.28f), false, 0);
-
-        glm::mat4 knobRight = glm::translate(glm::mat4(1.0f), glm::vec3(-0.4f, -0.05f, 0.55f));
-        knobRight = glm::scale(knobRight, glm::vec3(0.15f, 0.08f, 0.15f));
-        drawCube(knobRight, glm::vec3(0.25f, 0.25f, 0.28f), false, 0);
-
-        glm::mat4 potModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.35f, 0.0f));
-        potModel = glm::scale(potModel, glm::vec3(0.6f, 0.5f, 0.6f));
-        drawCube(potModel, glm::vec3(0.6f, 0.6f, 0.62f), false, 0);
-
-        glm::mat4 potLid = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.65f, 0.0f));
-        potLid = glm::scale(potLid, glm::vec3(0.62f, 0.08f, 0.62f));
-        drawCube(potLid, glm::vec3(0.55f, 0.55f, 0.58f), false, 0);
-
-        glm::mat4 handleLeft = glm::translate(glm::mat4(1.0f), glm::vec3(-1.15f, 0.38f, 0.0f));
-        handleLeft = glm::scale(handleLeft, glm::vec3(0.2f, 0.08f, 0.1f));
-        drawCube(handleLeft, glm::vec3(0.2f, 0.2f, 0.22f), false, 0);
-
-        glm::mat4 handleRight = glm::translate(glm::mat4(1.0f), glm::vec3(-0.45f, 0.38f, 0.0f));
-        handleRight = glm::scale(handleRight, glm::vec3(0.2f, 0.08f, 0.1f));
-        drawCube(handleRight, glm::vec3(0.2f, 0.2f, 0.22f), false, 0);
-
-        glm::mat4 waterModel = glm::translate(glm::mat4(1.0f), glm::vec3(-0.8f, 0.45f, 0.0f));
-        waterModel = glm::scale(waterModel, glm::vec3(0.5f, 0.1f, 0.5f));
-        drawCube(waterModel, glm::vec3(0.15f, 0.35f, 0.55f), false, 0);
-
-        glm::vec3 packPos(1.6f, -0.05f, -0.5f);
-        glm::vec3 noodleStart = packPos + glm::vec3(0.0f, 0.05f, 0.0f);
-        glm::vec3 noodleTarget(0.9f, 0.0f, -0.4f);
-
-        glm::vec3 noodlePos = lerp(noodleStart, noodleTarget, state.openProgress);
-        glm::mat4 noodleModel = glm::translate(glm::mat4(1.0f), noodlePos);
-        noodleModel = glm::rotate(noodleModel, currentFrame * glm::radians(20.0f), glm::vec3(0.3f, 1.0f, 0.0f));
-        noodleModel = glm::scale(noodleModel, glm::vec3(0.45f, 0.2f, 0.8f));
-        if (state.openProgress > 0.0f) {
-            drawCube(noodleModel, glm::vec3(0.95f, 0.75f, 0.35f), false, 0);
         }
 
-        glm::mat4 bowlModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, -0.15f, 0.6f));
-        bowlModel = glm::scale(bowlModel, glm::vec3(0.6f, 0.18f, 0.6f));
-        drawCube(bowlModel, glm::vec3(0.85f, 0.85f, 0.88f), false, 0);
-
-        glm::mat4 bowlRim = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, -0.02f, 0.6f));
-        bowlRim = glm::scale(bowlRim, glm::vec3(0.65f, 0.06f, 0.65f));
-        drawCube(bowlRim, glm::vec3(0.9f, 0.9f, 0.92f), false, 0);
-
-        glm::mat4 noodleCooked = glm::translate(glm::mat4(1.0f), glm::vec3(0.9f, 0.08f, 0.6f));
-        noodleCooked = glm::scale(noodleCooked, glm::vec3(0.5f, 0.08f, 0.5f));
-        drawCube(noodleCooked, glm::vec3(0.95f, 0.78f, 0.38f), false, 0);
-
-        glm::mat4 packBase = glm::translate(glm::mat4(1.0f), packPos);
-        packBase = glm::rotate(packBase, glm::radians(15.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        packBase = glm::scale(packBase, glm::vec3(0.5f, 0.08f, 0.5f));
-        drawCube(packBase, glm::vec3(1.0f, 1.0f, 1.0f), true, packTexture);
-
-        glm::mat4 packLid = glm::translate(glm::mat4(1.0f), packPos + glm::vec3(0.0f, 0.08f, 0.0f));
-        packLid = glm::rotate(packLid, glm::radians(-80.0f * state.openProgress), glm::vec3(1.0f, 0.0f, 0.0f));
-        packLid = glm::rotate(packLid, glm::radians(15.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        packLid = glm::scale(packLid, glm::vec3(0.5f, 0.025f, 0.5f));
-        drawCube(packLid, glm::vec3(1.0f, 1.0f, 1.0f), true, packTexture);
-
-        glm::vec3 seasoningStart = packPos + glm::vec3(0.0f, 0.02f, 0.0f);
-        glm::vec3 seasoningTarget1(2.4f, -0.08f, -0.35f);
-        glm::vec3 seasoningTarget2(2.65f, -0.08f, -0.7f);
-
-        glm::vec3 seasoningPos1 = lerp(seasoningStart, seasoningTarget1, state.openProgress);
-        glm::mat4 seasoningModel1 = glm::translate(glm::mat4(1.0f), seasoningPos1);
-        seasoningModel1 = glm::rotate(seasoningModel1, glm::radians(-10.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-        seasoningModel1 = glm::scale(seasoningModel1, glm::vec3(0.23f, 0.02f, 0.24f));
-        if (state.openProgress > 0.0f) {
-            drawCube(seasoningModel1, glm::vec3(1.0f, 1.0f, 1.0f), true, seasoningTexture1);
+        // API (step 1+, dimatikan step 7)
+        if(gCS.renderFire){
+            float fl=0.65f+0.35f*sinf(now*17)+0.10f*sinf(now*29);
+            float ya=atan2f(gCam.position.x,gCam.position.z-AZ);
+            glm::mat4 F=glm::translate(glm::mat4(1),{posKompor.x,TS+0.30f,posKompor.z});
+            F=glm::rotate(F,ya,{0,1,0});F=glm::scale(F,{0.25f*fl,0.35f*fl,1});
+            drawQuad(sh,F,{1.f,0.30f*fl,0.f},false,0);
         }
 
-        glm::vec3 seasoningPos2 = lerp(seasoningStart, seasoningTarget2, state.openProgress);
-        glm::mat4 seasoningModel2 = glm::translate(glm::mat4(1.0f), seasoningPos2);
-        seasoningModel2 = glm::rotate(seasoningModel2, glm::radians(12.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-        seasoningModel2 = glm::scale(seasoningModel2, glm::vec3(0.24f, 0.02f, 0.23f));
-        if (state.openProgress > 0.0f) {
-            drawCube(seasoningModel2, glm::vec3(1.0f, 1.0f, 1.0f), true, seasoningTexture2);
+        // AIR MENDIDIH (step 2+)
+        if(gCS.step>=2&&wsh.id){
+            wsh.use();
+            wsh.setMat4("uView",V);wsh.setMat4("uProj",P);
+            wsh.setFloat("uTime",now);
+            wsh.setVec3("uLightPos",{1.5f,4,AZ+3});
+            wsh.setVec3("uViewPos",gCam.position);
+            wsh.setVec3("uLightColor",{1,1,1});
+            glm::mat4 WM=glm::translate(glm::mat4(1),potWater);
+            WM=glm::scale(WM,{0.4f,1,0.4f});
+            wsh.setMat4("uModel",WM);
+            glDepthMask(GL_FALSE);
+            glBindVertexArray(plVAO);glDrawArrays(GL_TRIANGLES,0,plCnt);
+            glDepthMask(GL_TRUE);
+            sh.use();
+            sh.setMat4("uView",V);sh.setMat4("uProj",P);
+            sh.setVec3("uLightPos",{1.5f,4,AZ+3});
+            sh.setVec3("uViewPos",gCam.position);
+            sh.setVec3("uLightColor",{1,1,1});
         }
 
-        glm::mat4 spoonHandle = glm::translate(glm::mat4(1.0f), glm::vec3(0.2f, -0.1f, 1.2f));
-        spoonHandle = glm::rotate(spoonHandle, glm::radians(20.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        spoonHandle = glm::scale(spoonHandle, glm::vec3(0.5f, 0.05f, 0.08f));
-        drawCube(spoonHandle, glm::vec3(0.75f, 0.75f, 0.8f), false, 0);
+        // UAP (step 2+)
+        if(gCS.step>=2){
+            float oX[]={0,.12f,-.12f,.06f,-.06f};
+            float oZ[]={0,.06f,.10f,-.10f,-.06f};
+            float ph[]={0,.6f,1.2f,1.8f,2.4f};
+            float ya=atan2f(gCam.position.x,gCam.position.z-AZ);
+            for(int i=0;i<5;i++){
+                float cy=fmodf(now*0.75f+ph[i],2.5f);
+                float br=0.5f+(1-cy/2.5f)*0.5f;
+                float sz=0.07f+(cy/2.5f)*0.15f;
+                glm::mat4 SM=glm::translate(glm::mat4(1),{oX[i],potWater.y+0.05f+cy,AZ+oZ[i]});
+                SM=glm::rotate(SM,ya,{0,1,0});SM=glm::scale(SM,{sz,sz*1.6f,sz});
+                drawQuad(sh,SM,{br,br,br},false,0);
+            }
+        }
 
-        glm::mat4 spoonHead = glm::translate(glm::mat4(1.0f), glm::vec3(0.55f, -0.08f, 1.25f));
-        spoonHead = glm::scale(spoonHead, glm::vec3(0.18f, 0.04f, 0.22f));
-        drawCube(spoonHead, glm::vec3(0.78f, 0.78f, 0.82f), false, 0);
-
-        glm::mat4 forkHandle = glm::translate(glm::mat4(1.0f), glm::vec3(-0.1f, -0.1f, 1.1f));
-        forkHandle = glm::rotate(forkHandle, glm::radians(-15.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        forkHandle = glm::scale(forkHandle, glm::vec3(0.5f, 0.05f, 0.08f));
-        drawCube(forkHandle, glm::vec3(0.7f, 0.7f, 0.75f), false, 0);
-
-        glm::mat4 forkHead = glm::translate(glm::mat4(1.0f), glm::vec3(-0.45f, -0.08f, 1.25f));
-        forkHead = glm::scale(forkHead, glm::vec3(0.2f, 0.04f, 0.2f));
-        drawCube(forkHead, glm::vec3(0.75f, 0.75f, 0.78f), false, 0);
-
-        glm::mat4 wallBack = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.2f, -3.0f));
-        wallBack = glm::scale(wallBack, glm::vec3(8.0f, 3.0f, 0.2f));
-        drawCube(wallBack, glm::vec3(0.2f, 0.2f, 0.23f), false, 0);
-
-        glBindVertexArray(0);
-
-        glfwSwapBuffers(window);
-        glfwPollEvents();
+        glfwSwapBuffers(gWin);glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &vao);
-    glDeleteBuffers(1, &vbo);
-    if (packTexture != 0) {
-        glDeleteTextures(1, &packTexture);
-    }
-    if (seasoningTexture1 != 0) {
-        glDeleteTextures(1, &seasoningTexture1);
-    }
-    if (seasoningTexture2 != 0) {
-        glDeleteTextures(1, &seasoningTexture2);
-    }
-    glDeleteProgram(program);
-
-    glfwDestroyWindow(window);
-    glfwTerminate();
+    destroyPrimitives();
+    glDeleteVertexArrays(1,&plVAO);glDeleteBuffers(1,&plVBO);
+    for(GLuint t:{tPanci,tSendok,tBungkus,tKering,tMiePan,tJadi,tBumbu1,tBumbu2})
+        if(t)glDeleteTextures(1,&t);
+    glfwDestroyWindow(gWin);glfwTerminate();
     return 0;
 }

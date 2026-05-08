@@ -46,7 +46,19 @@ FetchContent_Declare(
     GIT_TAG master
 )
 
-FetchContent_MakeAvailable(glfw)
+FetchContent_Declare(
+    assimp
+    GIT_REPOSITORY https://github.com/assimp/assimp.git
+    GIT_TAG v5.3.1
+)
+
+# Nonaktifkan fitur Assimp yang tidak diperlukan agar build lebih cepat.
+set(ASSIMP_BUILD_TESTS        OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL            OFF CACHE BOOL "" FORCE)
+set(ASSIMP_NO_EXPORT          ON  CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(glfw assimp)
 
 FetchContent_GetProperties(glad)
 if (NOT glad_POPULATED)
@@ -78,6 +90,10 @@ target_include_directories(stb_image INTERFACE
 
 add_executable(IndomieSim
     ${SRC_DIR}/main.cpp
+    ${SRC_DIR}/Shader.cpp
+    ${SRC_DIR}/Camera.cpp
+    ${SRC_DIR}/Model.cpp
+    ${SRC_DIR}/Scene.cpp
 )
 
 target_include_directories(IndomieSim PRIVATE
@@ -89,6 +105,7 @@ target_link_libraries(IndomieSim PRIVATE
     glfw
     glm
     stb_image
+    assimp
     OpenGL::GL
 )
 

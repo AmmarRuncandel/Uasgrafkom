@@ -1,0 +1,70 @@
+=========================================================
+  SIMULASI 3D MEMASAK INDOMIE - PANDUAN DEMO
+  IndomieSim V3 | Build: Release
+=========================================================
+
+CARA MENJALANKAN:
+  build\Release\IndomieSim.exe
+
+KONTROL KAMERA (First-Person):
+  W / S       → Maju / Mundur
+  A / D       → Geser Kiri / Kanan  
+  Q           → Naik ke atas
+  Z           → Turun ke bawah
+  Mouse       → Lihat sekeliling
+  ESC         → Keluar
+
+TITIK PANDANG TERBAIK UNTUK DEMO:
+  Gunakan WASD untuk mendekati meja di Z=-5.
+  Posisi kamera awal: (0, 1.0, 0) menghadap meja.
+  Mundur 2-3 langkah (tekan S) untuk melihat seluruh scene.
+
+=========================================================
+  KOREOGRAFI 7 LANGKAH (TEKAN ANGKA KEYBOARD)
+=========================================================
+
+[1] NYALAKAN KOMPOR
+    → Kompor menyala, ambient oranye, api berkedip di bawah panci
+
+[2] REBUS AIR  
+    → Permukaan air bergelombang muncul di dalam panci
+    → Partikel uap mulai naik dari panci
+
+[3] BUKA BUNGKUS
+    → Bungkus Indomie hilang dari meja
+    → Muncul balok Mie Kering + 2 Bungkus Bumbu di meja
+
+[4] MASUKKAN MIE
+    → Balok Mie Kering melayang dan masuk ke dalam panci
+    → Tekstur mie berubah menjadi "mie dalam panci"
+    → Mie sedikit mengembang (scale)
+    ⚠ Tunggu mie masuk panci sebelum tekan [5]!
+
+[5] TUANG BUMBU  (unlock setelah [4] selesai)
+    → Kedua bungkus bumbu melayang ke atas mangkuk
+    → Bumbu hilang, diganti partikel serbuk oranye jatuh ke mangkuk
+
+[6] PINDAHKAN MIE  (unlock setelah [5] selesai)
+    → Mie matang naik dari panci
+    → Mie melayang dan mendarat di dalam mangkuk
+    → Tekstur berubah menjadi "mie yang sudah jadi"
+
+[7] ADUK & MATIKAN KOMPOR  (unlock setelah [6] selesai)
+    → Api padam, tint kompor kembali normal
+    → Sendok terbang dari meja ke dalam mangkuk
+    → Sendok berputar 2x mengelilingi mie (animasi mengaduk)
+    → Animasi berhenti otomatis setelah 2 putaran penuh
+
+=========================================================
+  CATATAN KALIBRASI SKALA (edit di src/Scene.h)
+=========================================================
+  scaleKompor  = {0.05f, 0.05f, 0.05f}
+  scalePanci   = {0.80f, 0.80f, 0.80f}
+  scaleMangkuk = {1.00f, 1.00f, 1.00f}
+  scaleSendok  = {0.05f, 0.05f, 0.05f}
+
+  Posisi target animasi juga bisa diubah di Scene.h:
+    potInside  = mie masuk ke sini (dalam panci)
+    bowlInside = mie/bumbu masuk ke sini (dalam mangkuk)
+
+=========================================================
