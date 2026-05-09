@@ -98,6 +98,9 @@ public:
     // Mengembalikan true jika model berhasil dimuat.
     bool isLoaded() const { return loaded_; }
 
+    // Akses langsung ke kumpulan mesh (untuk render selektif, misal hanya mesh[0]).
+    const std::vector<Mesh>& getMeshes() const { return meshes_; }
+
 private:
     std::vector<Mesh>    meshes_;        // Kumpulan mesh hasil parsing Assimp
     std::filesystem::path directory_;    // Direktori file model, dipakai untuk resolve tekstur
