@@ -53,19 +53,24 @@ inline constexpr float KompZ       = AZ;
 inline glm::vec3       posKompor   = { KompX, TS, KompZ };
 
 // Offset dari origin mesh garnek (−306,−15…) ke tungku; sama untuk model + api + air
-inline constexpr float POT_X       = KompX + 1.1487f;
+inline constexpr float POT_X       = KompX + 0.0575f;
 inline constexpr float POT_Z       = KompZ + 0.0575f;
 
 // Turunkan alas panci ke slab (kurangi Y bila pancake melayang)
 inline glm::vec3 posPanci = { POT_X, TS + 0.19f, POT_Z };
 
+inline glm::vec3 posPanciCook = { POT_X, TS + 0.19f, POT_Z };
+inline glm::vec3 posPanciRest = { KompX - 1.15f, TS + 0.19f, POT_Z };
+
+inline glm::vec3 posBungkus = { KompX + 1.15f, TS + 0.015f, KompZ };
+
 inline constexpr float LayoutBowlDX = 0.26f;
 inline constexpr float LayoutBowlDZ = 0.03f;
 
 inline glm::vec3 posMangkuk = {
-    POT_X + LayoutBowlDX,
+    posBungkus.x + 0.38f,
     TS + 0.26f,
-    POT_Z + LayoutBowlDZ
+    posBungkus.z
 };
 
 // Mangkuk biasanya sudah berdiri; rotasi besar (-88° dll.) membuat miring/upside-down
@@ -83,10 +88,16 @@ inline glm::vec3 posSendokRest = {
 // =============================================================================
 // TARGET ANIMASI
 // =============================================================================
-inline glm::vec3 potWater  = { POT_X, TS + 0.21f, POT_Z };
-inline glm::vec3 potInside = { POT_X, TS + 0.125f, POT_Z };
+inline constexpr float PotWaterYOffset  = 0.21f - 0.19f;
+inline constexpr float PotInsideYOffset = 0.125f - 0.19f;
+inline glm::vec3 potWater  = { posPanci.x, posPanci.y + PotWaterYOffset,  posPanci.z };
+inline glm::vec3 potInside = { posPanci.x, posPanci.y + PotInsideYOffset, posPanci.z };
 
 inline constexpr float PotFireY = TS + 0.07f;
+inline constexpr float FireOffsetX = 0.02f;
+inline constexpr float FireOffsetZ = 0.00f;
+inline constexpr float FireScaleX  = 0.012f;
+inline constexpr float FireScaleY  = 0.018f;
 
 // Tinggi bibir mangkuk relatif alas (ikut skala mangkuk)
 inline constexpr float MangkukRimYOffset = 0.15f * SCALE_MANGKUK_MUL;
@@ -119,6 +130,7 @@ struct CookState {
     bool  mieInBowl  = false;
     bool  mieArrived = false;
     bool  mieLifted  = false;
+    bool  potArrived = false;
 
     float b1X = posMangkuk.x - 0.06f,
           b1Y = TS + 0.055f,

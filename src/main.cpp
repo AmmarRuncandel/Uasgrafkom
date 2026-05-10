@@ -115,7 +115,10 @@ static void handleInput() {
     if (edge(GLFW_KEY_1,s.k1,0)) {
         s.step=1; s.renderFire=true; s.fireTint={1.5f,0.4f,0.05f};
     }
-    if (edge(GLFW_KEY_2,s.k2,1)) s.step=2;
+    if (edge(GLFW_KEY_2,s.k2,1)) {
+        s.step=2;
+        s.potArrived=false;
+    }
 
     if (edge(GLFW_KEY_3,s.k3,2)) {
         s.step=3;
@@ -132,6 +135,7 @@ static void handleInput() {
     }
     if (edge(GLFW_KEY_6,s.k6,5) && s.bumbuGone) {
         s.step=6;
+        s.renderFire=false; s.fireTint={1.f,1.f,1.f};
         s.mieLifted=false; s.mieArrived=false; s.mieInBowl=false;
     }
     // Step 7 unlock hanya bila mie sudah mendarat di mangkuk
@@ -149,6 +153,26 @@ static void handleInput() {
 // =============================================================================
 static void updateAnim() {
     CookState& s = gCS; float dt = gDT;
+
+    // Update anchor air/mie mengikuti posisi panci yang bergerak
+    potWater  = { posPanci.x, posPanci.y + PotWaterYOffset,  posPanci.z };
+    potInside = { posPanci.x, posPanci.y + PotInsideYOffset, posPanci.z };
+
+    // ── STEP 2: panci berpindah dari kiri ke kompor ────────────────────────
+    if (s.step==2 && !s.potArrived) {
+        bool px = mvTo(posPanci.x, posPanciCook.x, s.SPD, dt);
+        bool py = mvTo(posPanci.y, posPanciCook.y, s.SPD, dt);
+        bool pz = mvTo(posPanci.z, posPanciCook.z, s.SPD, dt);
+        clampTo(posPanci.x, posPanciCook.x);
+        clampTo(posPanci.y, posPanciCook.y);
+        clampTo(posPanci.z, posPanciCook.z);
+        if (px && py && pz) {
+            posPanci = posPanciCook;
+            s.potArrived = true;
+        }
+        potWater  = { posPanci.x, posPanci.y + PotWaterYOffset,  posPanci.z };
+        potInside = { posPanci.x, posPanci.y + PotInsideYOffset, posPanci.z };
+    }
 
     // ── STEP 4: Mie masuk ke dalam panci ────────────────────────────────────
     if (s.step==4 && !s.mieInPot) {
@@ -357,8 +381,10 @@ int main() {
 
         // ── KOMPOR ───────────────────────────────────────────────────────────
         {
+            // Transform order: Translate -> Rotate -> Scale
             sh.setVec3("uLightColor",gCS.fireTint);
             glm::mat4 M=glm::translate(glm::mat4(1.f),posKompor);
+            // Kompor saat ini tidak butuh rotasi tambahan.
             M=glm::scale(M,scaleKompor);
             drawModel(sh,mKompor,M);
             sh.setVec3("uLightColor",{1.f,1.f,1.f});
@@ -366,6 +392,7 @@ int main() {
 
         // ── PANCI: beberapa mesh → lewati N pertama (biasanya panci bertutup)
         {
+            // Transform order: Translate -> Rotate -> Scale
             glm::mat4 M=glm::translate(glm::mat4(1.f),posPanci);
             M=glm::rotate(M,glm::radians(-90.f),{1.f,0.f,0.f});
             M=glm::scale(M,scalePanci * PANCI_UNIFORM_SCALE_MUL);
@@ -385,6 +412,7 @@ int main() {
 
         // ── MANGKUK ──────────────────────────────────────────────────────────
         {
+            // Transform order: Translate -> Rotate -> Scale
             glm::mat4 M=glm::translate(glm::mat4(1.f),posMangkuk);
             if (MangkukRXdeg!=0.f) M=glm::rotate(M,glm::radians(MangkukRXdeg),{1.f,0.f,0.f});
             if (MangkukRYdeg!=0.f) M=glm::rotate(M,glm::radians(MangkukRYdeg),{0.f,1.f,0.f});
@@ -413,8 +441,7 @@ int main() {
         // ── BUNGKUS INDOMIE (step 0–2) ────────────────────────────────────────
         if (gCS.step<3) {
             // Bungkus Mi Goreng: di kanan baris (setelah mangkok/sendok), seperti referensi foto
-            glm::mat4 M=glm::translate(glm::mat4(1.f),
-                {posMangkuk.x+0.38f, TS+0.015f, posMangkuk.z});
+            glm::mat4 M=glm::translate(glm::mat4(1.f),posBungkus);
             M=glm::rotate(M,glm::radians(-8.f),{0.f,1.f,0.f});
             M=glm::scale(M,{0.50f,0.03f,0.70f});
             drawCube(sh,M,{1,1,1},true,tBungkus);
@@ -467,19 +494,19 @@ int main() {
         // ── API (step 1–6, padam di step 7) ──────────────────────────────────
         if (gCS.renderFire) {
             float fl=0.65f+0.35f*sinf(now*17.f)+0.10f*sinf(now*29.f);
-            // Api di kolom panci aktif (sumbu sama dengan air & mie di panci)
+            // Api di tengah burner kompor, bukan di area panci
             float fY = PotFireY;
-            float fX = potWater.x;
-            float fZ = potWater.z;
+            float fX = posKompor.x + FireOffsetX;
+            float fZ = posKompor.z + FireOffsetZ;
             float ya=atan2f(gCam.position.x-fX, gCam.position.z-fZ);
             glm::mat4 F=glm::translate(glm::mat4(1.f),{fX,fY,fZ});
             F=glm::rotate(F,ya,{0.f,1.f,0.f});
-            F=glm::scale(F,{0.15f*fl,0.20f*fl,1.f});
+            F=glm::scale(F,{FireScaleX*fl,FireScaleY*fl,1.f});
             drawQuad(sh,F,{1.f,0.30f*fl,0.f},false,0);
         }
 
         // ── AIR MENDIDIH (step 2+) ────────────────────────────────────────────
-        if (gCS.step>=2 && wsh.id) {
+        if (gCS.step>=2 && gCS.step<6 && wsh.id) {
             wsh.use();
             wsh.setMat4("uView",V); wsh.setMat4("uProj",P);
             wsh.setFloat("uTime",now);
@@ -501,7 +528,7 @@ int main() {
         }
 
         // ── UAP (step 2+) ─────────────────────────────────────────────────────
-        if (gCS.step>=2) {
+        if (gCS.step>=2 && gCS.step<6) {
             float oX[]={0.f,.06f,-.06f,.03f,-.03f};
             float oZ[]={0.f,.03f, .05f,-.05f,-.03f};
             float ph[]={0.f,.6f, 1.2f,  1.8f,  2.4f};
