@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Stuff/Web/Atoms/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

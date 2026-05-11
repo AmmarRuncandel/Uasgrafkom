@@ -1,0 +1,99 @@
+BAB III
+HASIL DAN PEMBAHASAN
+
+3.1 Hasil Implementasi Sistem
+Hasil implementasi project "Hydrogen Quantum Orbital Visualizer" menunjukkan bahwa sistem berhasil dibangun sebagai aplikasi visualisasi ilmiah berbasis C++ dan OpenGL yang mampu menampilkan beberapa pendekatan representasi atom dan orbital elektron. Berdasarkan proses build dan pengujian yang telah dilakukan, project ini dapat dikompilasi menjadi beberapa executable yang berjalan secara terpisah, yaitu `atom_2d.exe`, `wave_atom_2d.exe`, `atom_realtime.exe`, dan `atom_raytracer.exe`. Masing-masing executable memiliki fokus visualisasi yang berbeda, namun tetap berada dalam satu tema besar, yaitu representasi atom dan orbital hidrogen secara interaktif.
+
+Secara umum, hasil implementasi memperlihatkan bahwa sistem telah memenuhi tujuan utama pengembangan, yakni menyediakan media visualisasi orbital yang tidak hanya bersifat statis, tetapi juga dapat dieksplorasi melalui perubahan parameter kuantum dan sudut pandang kamera. Pada mode 2D, sistem berhasil menampilkan representasi dasar atom, orbit, dan gelombang. Pada mode 3D realtime, sistem mampu menampilkan distribusi orbital dalam bentuk kumpulan partikel berwarna yang dapat diamati dari berbagai sisi. Sementara itu, mode raytracer berhasil memberikan kualitas visual yang lebih kaya melalui perhitungan sphere dan pencahayaan berbasis shader.
+
+[TANDA SCREENSHOT - Gambar 3.1]
+Screenshot yang diambil: tampilan folder hasil build atau tampilan saat seluruh executable utama sudah berhasil dijalankan.
+Tujuan screenshot: menunjukkan bahwa project berhasil di-build dan menghasilkan lebih dari satu program visualisasi.
+
+Tabel 3.1 Ringkasan Hasil Implementasi
+Mode Program | Nama Executable | Hasil Utama
+Visualisasi 2D dasar | `atom_2d.exe` | Menampilkan atom sederhana dengan inti, elektron, dan interaksi gelombang
+Visualisasi gelombang 2D | `wave_atom_2d.exe` | Menampilkan orbit dan perubahan energi partikel dalam bentuk visual dua dimensi
+Visualisasi 3D realtime | `atom_realtime.exe` | Menampilkan orbital dalam bentuk partikel 3D interaktif
+Visualisasi 3D raytracer | `atom_raytracer.exe` | Menampilkan orbital berbasis sphere dengan pencahayaan shader yang lebih kaya
+
+3.2 Hasil Visualisasi Mode 2D
+Mode 2D merupakan hasil implementasi awal yang berfungsi sebagai representasi konseptual dari atom dan dinamika sederhananya. Pada mode `atom_2d.exe`, inti atom ditampilkan di pusat area visualisasi, sedangkan elektron bergerak mengitari inti dengan lintasan tertentu. Selain itu, sistem juga dapat menampilkan gelombang yang muncul sebagai respon terhadap interaksi, sehingga mode ini memberi gambaran sederhana mengenai hubungan antara energi, gelombang, dan partikel.
+
+Pada mode `wave_atom_2d.exe`, visualisasi menjadi lebih eksploratif karena pengguna dapat mengubah parameter energi partikel melalui keyboard. Hasilnya, bentuk lintasan elektron mengalami perubahan dan memperlihatkan bahwa energi memiliki pengaruh langsung terhadap bentuk orbit yang divisualisasikan. Walaupun pendekatan ini masih bersifat sederhana dan belum menampilkan orbital 3D yang sesungguhnya, mode 2D sangat berguna sebagai tahap awal pemahaman karena tampilan lebih ringan, mudah diamati, dan tidak terlalu membebani perangkat.
+
+Dari sisi pembahasan, mode 2D menunjukkan bahwa OpenGL dapat digunakan tidak hanya untuk rendering objek 3D yang kompleks, tetapi juga untuk menyusun media pembelajaran visual yang sederhana namun informatif. Kelebihan utama mode ini terletak pada kesederhanaannya, yaitu pengguna dapat langsung memahami relasi inti, elektron, orbit, dan gelombang tanpa harus terlebih dahulu berhadapan dengan kepadatan partikel tiga dimensi. Namun demikian, keterbatasan mode ini juga jelas terlihat, yaitu representasi orbital belum menunjukkan distribusi probabilitas spasial secara utuh sebagaimana yang diharapkan pada model kuantum yang lebih modern.
+
+[TANDA SCREENSHOT - Gambar 3.2]
+Screenshot yang diambil: tampilan awal `atom_2d.exe` saat inti atom dan elektron terlihat jelas di tengah layar.
+Tujuan screenshot: memperlihatkan hasil visualisasi dasar atom dua dimensi.
+
+[TANDA SCREENSHOT - Gambar 3.3]
+Screenshot yang diambil: tampilan `wave_atom_2d.exe` setelah tombol energi ditekan beberapa kali hingga bentuk orbit berubah.
+Tujuan screenshot: memperlihatkan bahwa perubahan parameter memengaruhi bentuk visual lintasan partikel.
+
+3.3 Hasil Visualisasi Mode 3D Realtime
+Mode `atom_realtime.exe` merupakan hasil implementasi utama dalam project ini karena menampilkan orbital hidrogen dalam bentuk distribusi partikel tiga dimensi secara interaktif. Dalam mode ini, sistem menghasilkan banyak partikel berdasarkan sampling distribusi orbital yang diturunkan dari parameter bilangan kuantum n, l, dan m. Partikel-partikel tersebut kemudian dirender sebagai sphere kecil dengan warna yang menunjukkan intensitas probabilitas, sehingga pola orbital dapat diamati secara lebih nyata dibanding mode 2D.
+
+Hasil yang paling menonjol pada mode ini adalah kemampuan pengguna untuk mengubah nilai n, l, dan m secara langsung melalui keyboard. Setiap perubahan parameter menghasilkan bentuk orbital yang berbeda, sehingga pengguna dapat melakukan eksplorasi visual terhadap berbagai konfigurasi orbital. Ketika nilai n diperbesar, orbital cenderung tampak lebih luas. Ketika nilai l dan m berubah, pola distribusi partikel juga ikut berubah dan menghasilkan bentuk yang lebih kompleks. Dengan demikian, aplikasi ini tidak hanya menyajikan gambar orbital, tetapi juga memberikan pengalaman eksplorasi yang interaktif.
+
+Selain parameter kuantum, mode realtime juga menampilkan keunggulan dari sisi navigasi visual. Kamera dapat diputar menggunakan mouse sehingga pengguna bisa melihat orbital dari sisi depan, samping, maupun atas. Scroll mouse juga memungkinkan pengguna melakukan zoom in dan zoom out. Hasil ini penting karena bentuk orbital tiga dimensi tidak selalu dapat dipahami dengan baik hanya dari satu sudut pandang. Dengan adanya kontrol kamera, pengguna dapat memperoleh pemahaman spasial yang lebih baik terhadap kepadatan dan struktur distribusi partikel.
+
+Dari sisi pembahasan, mode realtime memperlihatkan keberhasilan integrasi antara perhitungan matematis orbital dan rendering grafis interaktif. Project ini mampu menghubungkan konsep abstrak dalam persamaan Schrodinger dengan bentuk visual yang bisa diputar, diamati, dan dibandingkan secara langsung. Akan tetapi, mode ini juga memiliki tantangan performa. Ketika jumlah partikel diperbesar terlalu tinggi, beban render meningkat dan dapat memengaruhi kelancaran aplikasi. Karena itu, mode realtime perlu dijalankan dengan jumlah partikel yang cukup agar keseimbangan antara kualitas visual dan performa tetap terjaga.
+
+[TANDA SCREENSHOT - Gambar 3.4]
+Screenshot yang diambil: tampilan awal `atom_realtime.exe` pada parameter default, dengan grid dan kumpulan partikel orbital terlihat jelas.
+Tujuan screenshot: memperlihatkan hasil visualisasi orbital 3D realtime pada kondisi awal.
+
+[TANDA SCREENSHOT - Gambar 3.5]
+Screenshot yang diambil: tampilan `atom_realtime.exe` setelah nilai n, l, atau m diubah sehingga bentuk orbital berbeda dari kondisi awal.
+Tujuan screenshot: menunjukkan bahwa perubahan bilangan kuantum menghasilkan perubahan bentuk orbital.
+
+[TANDA SCREENSHOT - Gambar 3.6]
+Screenshot yang diambil: tampilan orbital yang sama dari sudut kamera berbeda, misalnya dari samping atau dari atas.
+Tujuan screenshot: memperlihatkan pentingnya kontrol kamera dalam memahami bentuk spasial orbital.
+
+3.4 Hasil Visualisasi Mode Raytracer
+Mode `atom_raytracer.exe` merupakan hasil implementasi lanjutan yang menekankan kualitas visual dibanding kecepatan render. Pada mode ini, partikel orbital direpresentasikan sebagai sphere yang diproses melalui shader raytracing fullscreen. Dibanding mode realtime biasa, hasil visual dari mode raytracer terlihat lebih padat, lebih halus, dan memiliki pencahayaan yang lebih kaya. Efek pencahayaan ini membuat persebaran partikel terlihat lebih dramatis dan memberi kesan visual yang lebih kuat saat orbital diamati dari berbagai sisi.
+
+Hasil implementasi raytracer memperlihatkan bahwa pendekatan Shader Storage Buffer Object (SSBO) dan ray-sphere intersection dapat dimanfaatkan untuk visualisasi ilmiah yang lebih estetik. Setiap sphere diberi data posisi, radius, dan warna, lalu shader melakukan pemeriksaan tabrakan sinar dengan sphere tersebut. Dengan cara ini, sistem dapat menghasilkan bayangan dan pencahayaan yang secara visual lebih menarik dibanding rasterisasi sphere kecil satu per satu. Hasilnya, mode raytracer sangat cocok digunakan sebagai representasi akhir atau tampilan presentasi karena kualitas outputnya lebih meyakinkan secara visual.
+
+Di sisi lain, pembahasan terhadap mode ini menunjukkan adanya trade-off yang cukup jelas antara kualitas visual dan performa. Semakin banyak sphere yang dirender, semakin berat pula komputasi yang dilakukan shader. Oleh sebab itu, mode raytracer lebih sesuai digunakan untuk eksplorasi visual yang menekankan kualitas tampilan, bukan sekadar respons cepat. Dalam konteks project ini, keberadaan mode raytracer menjadi bukti bahwa satu konsep orbital yang sama dapat divisualisasikan melalui dua pendekatan OpenGL yang berbeda, yaitu rasterisasi realtime dan shader-based raytracing.
+
+[TANDA SCREENSHOT - Gambar 3.7]
+Screenshot yang diambil: tampilan awal `atom_raytracer.exe` pada parameter default.
+Tujuan screenshot: memperlihatkan hasil raytracer sebagai mode visualisasi kualitas tinggi.
+
+[TANDA SCREENSHOT - Gambar 3.8]
+Screenshot yang diambil: tampilan `atom_raytracer.exe` dari sudut kamera lain atau setelah parameter orbital diubah.
+Tujuan screenshot: menunjukkan bahwa raytracer juga mendukung eksplorasi bentuk orbital dari beberapa konfigurasi.
+
+3.5 Pembahasan Interaksi Pengguna dan Eksplorasi Parameter
+Salah satu hasil penting dari project ini adalah keberhasilan implementasi interaksi pengguna yang sederhana tetapi efektif. Keyboard digunakan untuk mengatur parameter utama orbital, yaitu n, l, m, dan jumlah partikel. Dengan pendekatan ini, pengguna tidak perlu melakukan kompilasi ulang untuk melihat orbital lain, melainkan cukup menekan tombol tertentu saat aplikasi berjalan. Dari sudut pandang pembelajaran, fitur ini sangat penting karena menjadikan visualisasi bersifat dinamis dan eksploratif.
+
+Mouse juga memainkan peran besar dalam pengalaman pengguna, khususnya pada mode 3D. Rotasi kamera membuat bentuk orbital yang semula tampak datar dari depan menjadi lebih mudah dipahami saat dilihat dari sisi lain. Zoom in dan zoom out membantu pengguna mengamati struktur orbital baik secara keseluruhan maupun detail lokalnya. Dengan demikian, sistem berhasil menggabungkan interaksi sederhana dengan manfaat visual yang cukup besar.
+
+Pembahasan lebih lanjut menunjukkan bahwa interaksi pada project ini telah memenuhi fungsi dasarnya sebagai media eksplorasi. Namun, interaksi masih tergolong teknis karena parameter diubah dengan tombol keyboard, bukan antarmuka grafis yang lebih ramah pengguna. Artinya, untuk pengembangan lanjutan, sistem masih bisa ditingkatkan melalui panel kontrol visual, HUD, atau indikator parameter aktif di dalam jendela aplikasi. Meski demikian, dalam bentuknya saat ini, interaksi yang tersedia sudah cukup untuk mendukung tujuan eksplorasi bentuk orbital secara langsung.
+
+[TANDA SCREENSHOT - Gambar 3.9]
+Screenshot yang diambil: tampilan mode 3D ketika parameter kuantum baru saja diubah, bila perlu sambil memperlihatkan output terminal yang menampilkan nilai n, l, m, dan N terbaru.
+Tujuan screenshot: menunjukkan hubungan antara input pengguna dan perubahan hasil visualisasi.
+
+3.6 Analisis Kinerja, Kelebihan, dan Keterbatasan Sistem
+Dari sisi kinerja, project ini menunjukkan hasil yang baik pada mode 2D dan cukup memadai pada mode 3D dengan jumlah partikel yang terkendali. Mode 2D tergolong ringan karena hanya menggunakan primitive sederhana. Mode realtime 3D masih dapat berjalan responsif selama jumlah partikel tidak dibuat terlalu besar. Mode raytracer merupakan mode yang paling berat karena memindahkan sebagian besar beban visual ke shader raytracing, namun sebagai imbalannya, mode ini menghasilkan tampilan yang lebih kaya secara grafis.
+
+Kelebihan utama sistem terletak pada keberhasilannya menggabungkan konsep fisika kuantum dengan grafika komputer interaktif. Project ini tidak hanya menampilkan bentuk orbital sebagai gambar statis, tetapi memungkinkan pengguna mengubah parameter dan melihat dampaknya secara langsung. Selain itu, keberadaan beberapa mode visualisasi membuat project ini menarik dari sisi akademik maupun teknis, karena menunjukkan perkembangan dari representasi 2D sederhana menuju visualisasi 3D realtime dan raytracer.
+
+Di sisi keterbatasan, project ini masih memiliki beberapa hal yang dapat ditingkatkan. Pertama, antarmuka pengguna masih berbasis keyboard dan mouse tanpa panel kontrol visual. Kedua, akurasi ilmiah visualisasi tetap bergantung pada pendekatan sampling dan penyederhanaan matematis yang dipakai dalam kode, sehingga tidak dapat disamakan sepenuhnya dengan simulasi fisika kuantum tingkat lanjut. Ketiga, mode raytracer memerlukan performa grafis yang lebih tinggi dan kurang cocok untuk perangkat dengan spesifikasi rendah. Meskipun demikian, keterbatasan tersebut tidak mengurangi nilai utama project sebagai media pembelajaran dan demonstrasi implementasi OpenGL untuk visualisasi ilmiah.
+
+Tabel 3.2 Ringkasan Pembahasan
+Aspek | Hasil Pembahasan
+Visualisasi 2D | Baik untuk pengenalan konsep dasar atom, orbit, dan gelombang
+Visualisasi 3D realtime | Paling seimbang antara interaktivitas dan kualitas visual
+Visualisasi raytracer | Memberikan kualitas visual terbaik, tetapi lebih berat secara komputasi
+Interaksi pengguna | Efektif untuk eksplorasi parameter, meskipun masih bersifat teknis
+Nilai akademik project | Tinggi, karena menggabungkan fisika kuantum, matematika, dan grafika komputer
+
+[TANDA SCREENSHOT - Gambar 3.10]
+Screenshot yang diambil: perbandingan dua mode berbeda, misalnya `atom_realtime.exe` dan `atom_raytracer.exe`, atau dua orbital berbeda dalam parameter yang berbeda.
+Tujuan screenshot: memperkuat pembahasan bahwa sistem memiliki beberapa pendekatan visualisasi dengan karakteristik yang berbeda.

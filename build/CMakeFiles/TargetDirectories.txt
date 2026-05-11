@@ -1,0 +1,6 @@
+C:/Stuff/Web/Atoms/build/CMakeFiles/atom_2d.dir
+C:/Stuff/Web/Atoms/build/CMakeFiles/wave_atom_2d.dir
+C:/Stuff/Web/Atoms/build/CMakeFiles/atom_realtime.dir
+C:/Stuff/Web/Atoms/build/CMakeFiles/atom_raytracer.dir
+C:/Stuff/Web/Atoms/build/CMakeFiles/ALL_BUILD.dir
+C:/Stuff/Web/Atoms/build/CMakeFiles/ZERO_CHECK.dir

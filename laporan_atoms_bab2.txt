@@ -1,0 +1,196 @@
+BAB II
+TAHAPAN PENGEMBANGAN
+
+2.1 Metodologi Pengembangan
+Metode pengembangan yang digunakan dalam project ini adalah Incremental Development Model, yaitu pendekatan pembangunan perangkat lunak yang dilakukan secara bertahap melalui sejumlah increment yang saling melengkapi. Setiap increment difokuskan pada satu kemampuan utama sistem, kemudian diuji secara mandiri sebelum dilanjutkan ke tahap berikutnya. Pendekatan ini dipilih karena project visualisasi orbital atom memiliki perpaduan antara komputasi matematis, rendering grafis, dan interaksi pengguna yang perlu divalidasi sedikit demi sedikit agar hasil akhirnya stabil dan mudah dikembangkan.
+
+Pemilihan metode ini didasarkan pada beberapa pertimbangan teknis yang sesuai dengan karakteristik project, yaitu:
+	Kompleksitas implementasi OpenGL yang membutuhkan verifikasi bertahap pada proses inisialisasi context, pembuatan shader, buffer, serta proses rendering partikel.
+	Sifat project yang visual dan eksperimental, sehingga setiap mode visualisasi perlu diuji secara terpisah untuk memastikan bentuk orbital, pewarnaan, dan interaksi tampil dengan benar.
+	Adanya beberapa pendekatan visualisasi dalam satu repository, yaitu versi 2D, wave 2D, realtime 3D, dan raytracer 3D, sehingga pengembangan bertahap lebih efektif dibanding membangun seluruh fitur sekaligus.
+	Kebutuhan penyesuaian performa, karena jumlah partikel yang besar dapat memengaruhi frame rate dan kestabilan aplikasi saat dijalankan secara real-time.
+
+Secara umum, alur pengembangan project ini dibagi ke dalam lima tahapan increment, yaitu:
+
+Increment 1 inisialisasi lingkungan dan infrastruktur grafis. Tahap awal berfokus pada pembangunan fondasi teknis sistem, meliputi inisialisasi window menggunakan GLFW, pemuatan fungsi OpenGL melalui GLEW, serta penggunaan GLM untuk transformasi matematika dan kamera. Pada tahap ini juga dilakukan pembuatan loop render dasar dan pengujian input keyboard serta mouse. Keberhasilan increment ini ditandai dengan tampilnya window aplikasi yang responsif dan mampu merespons interaksi pengguna.
+
+Increment 2 pengembangan visualisasi atom 2D dasar. Pada tahap ini dibangun representasi sederhana atom dalam dua dimensi melalui file `atom.cpp` dan `wave_atom_2d.cpp`. Fokus utama increment ini adalah memverifikasi logika dasar pergerakan partikel, penggambaran orbit, visualisasi gelombang, serta hubungan sederhana antara energi dan bentuk lintasan. Tahap ini berfungsi sebagai dasar konseptual sebelum visualisasi dikembangkan ke bentuk tiga dimensi yang lebih kompleks.
+
+Increment 3 implementasi sampling orbital dan visualisasi realtime 3D. Tahap ketiga merupakan inti pengembangan sistem ilmiah project ini. Pada tahap ini digunakan parameter bilangan kuantum n, l, dan m untuk menghasilkan distribusi posisi elektron melalui sampling koordinat bola berdasarkan pendekatan persamaan Schrodinger. Hasil sampling kemudian ditampilkan sebagai kumpulan partikel tiga dimensi pada mode realtime melalui file `atom_realtime.cpp`. Selain itu, sistem pewarnaan berbasis intensitas probabilitas juga diterapkan agar area dengan probabilitas lebih tinggi tampak lebih menonjol.
+
+Increment 4 implementasi interaksi kamera dan kontrol parameter orbital. Setelah visualisasi 3D berhasil dibangun, tahap berikutnya berfokus pada peningkatan interaktivitas sistem. Kamera orbit diimplementasikan agar pengguna dapat memutar, menggeser, dan memperbesar tampilan orbital menggunakan mouse. Selain itu, bilangan kuantum serta jumlah partikel dapat diubah melalui input keyboard selama aplikasi berjalan. Tahap ini penting agar visualisasi tidak hanya bersifat statis, tetapi juga menjadi media eksplorasi bentuk orbital secara langsung.
+
+Increment 5 pengembangan mode raytracer dan integrasi sistem. Tahap akhir berfokus pada implementasi visualisasi alternatif berbasis raytracing melalui file `atom_raytracer.cpp`. Pada mode ini, partikel direpresentasikan sebagai sphere yang diproses menggunakan shader raytracing fullscreen untuk menghasilkan pencahayaan dan bayangan yang lebih kaya secara visual. Selain itu, pada tahap ini dilakukan integrasi seluruh mode program, penyusunan file build menggunakan CMake, konfigurasi dependency eksternal, serta pengujian akhir untuk memastikan seluruh executable dapat dibangun dan dijalankan dengan baik.
+
+2.2 Analisis Kebutuhan
+Kebutuhan dalam sistem visualisasi orbital atom ini dibagi menjadi dua bagian, yaitu kebutuhan fungsional dan kebutuhan non-fungsional.
+
+1. Kebutuhan Fungsional:
+	Visualisasi Orbital Atom 2D dan 3D: Sistem harus dapat menampilkan representasi atom dan orbital elektron dalam beberapa mode visualisasi, yaitu 2D dasar, visualisasi gelombang 2D, realtime 3D, dan raytracer 3D.
+	Pengolahan Bilangan Kuantum: Sistem harus dapat menggunakan parameter n, l, dan m untuk memengaruhi bentuk distribusi orbital yang divisualisasikan.
+	Sampling Distribusi Elektron: Sistem harus mampu menghasilkan posisi partikel berdasarkan pendekatan matematis dari fungsi gelombang dan distribusi probabilitas orbital atom hidrogen.
+	Pewarnaan Berdasarkan Intensitas: Sistem harus dapat memberikan warna pada partikel atau titik visualisasi berdasarkan intensitas probabilitas agar bentuk orbital lebih mudah diamati.
+	Interaksi Pengguna: Sistem harus menyediakan interaksi melalui keyboard untuk mengubah bilangan kuantum dan jumlah partikel, serta melalui mouse untuk mengendalikan sudut pandang kamera.
+	Mode Visualisasi Ganda: Sistem harus menyediakan beberapa executable atau mode yang dapat dijalankan secara terpisah sesuai kebutuhan eksplorasi, baik untuk versi sederhana maupun versi dengan kualitas visual lebih tinggi.
+	Script Pendukung Data: Sistem dapat memanfaatkan script Python untuk membantu menghasilkan sampel data orbital yang dapat digunakan sebagai referensi visualisasi.
+
+2. Kebutuhan Non-Fungsional:
+	Kinerja Real-time: Sistem harus mampu merender partikel orbital dalam jumlah besar dengan performa yang tetap responsif, terutama pada mode realtime 3D.
+	Teknologi Inti: Sistem dibangun menggunakan bahasa pemrograman C++ dengan OpenGL sebagai API utama, serta library GLFW, GLEW, dan GLM sebagai pendukung rendering dan komputasi matematis.
+	Kompatibilitas Build: Sistem perlu dapat dibangun menggunakan compiler C++ modern melalui CMake dan dependency manager seperti vcpkg agar proses kompilasi lebih terstruktur.
+	Kompatibilitas Perangkat Keras: Sistem membutuhkan perangkat dengan GPU yang mendukung OpenGL. Untuk mode realtime, dukungan OpenGL modern diperlukan, sedangkan mode raytracer membutuhkan kemampuan yang lebih tinggi karena menggunakan shader yang lebih kompleks.
+	Keandalan Interaksi: Sistem harus merespons input keyboard dan mouse secara stabil agar perubahan parameter orbital dan pergerakan kamera dapat dilakukan tanpa gangguan berarti.
+	Keterbacaan dan Pengembangan Lanjutan: Struktur source code harus cukup terpisah antar mode visualisasi agar mudah dipelajari, diuji, dan dikembangkan lebih lanjut pada penelitian atau project berikutnya.
+
+2.3 Perancangan Sistem
+Perancangan sistem pada project ini bertujuan untuk mendefinisikan bagaimana visualizer orbital atom dibangun secara terstruktur dan bagaimana tiap komponen saling berhubungan selama program berjalan. Perancangan ini mencakup arsitektur program, alur kerja program, serta desain interaksi pengguna. Karena project memiliki beberapa mode visualisasi yang berbeda, maka rancangan sistem dibuat modular agar setiap mode dapat dikembangkan dan diuji secara terpisah tanpa mengganggu komponen utama lainnya.
+
+2.3.1 Arsitektur Program
+Arsitektur program pada project ini dirancang dengan pendekatan modular yang membagi sistem ke dalam tiga bagian utama, yaitu modul input, modul logika dan simulasi, serta modul rendering OpenGL. Modul input bertugas menangkap aksi keyboard dan mouse. Modul logika dan simulasi bertanggung jawab atas perubahan parameter orbital, sampling distribusi partikel, pembaruan pergerakan partikel, serta pengelolaan kamera. Modul rendering OpenGL menangani proses penggambaran partikel, grid, garis orbit, shader, dan buffer grafis ke layar.
+
+Secara konseptual, hubungan antar modul dapat direpresentasikan dengan kode Mermaid berikut:
+
+```mermaid
+flowchart TD
+    A[Sistem Visualisasi Orbital Atom] --> B[Modul Input]
+    A --> C[Modul Logika dan Simulasi]
+    A --> D[Modul Rendering OpenGL]
+
+    B --> B1[Menangkap Event Keyboard]
+    B --> B2[Menangkap Event Mouse]
+
+    C --> C1[Perubahan bilangan kuantum n l m]
+    C --> C2[Sampling distribusi orbital]
+    C --> C3[Kalkulasi probability flow]
+    C --> C4[Manajemen state partikel dan kamera]
+
+    D --> D1[Vertex dan Fragment Shader]
+    D --> D2[Manajemen VAO VBO dan SSBO]
+    D --> D3[Rendering grid, sphere, dan garis 2D]
+    D --> D4[Pewarnaan intensitas probabilitas]
+```
+
+Gambar 2.1 Arsitektur Program
+
+2.3.2 Alur Kerja (Flow) Program
+Alur kerja program menggambarkan siklus hidup aplikasi sejak program dijalankan hingga ditutup. Program dimulai dengan inisialisasi GLFW, GLEW, pembuatan window, dan aktivasi state OpenGL yang diperlukan. Setelah itu, sistem mempersiapkan shader, buffer, data partikel, serta parameter orbital awal. Ketika render loop aktif, program akan terus membaca input pengguna, memperbarui kamera dan parameter orbital, melakukan kalkulasi animasi atau probability flow, lalu merender frame baru ke layar. Proses ini berjalan berulang hingga window ditutup, kemudian seluruh resource dibersihkan.
+
+Representasi alur kerja program dalam bentuk Mermaid adalah sebagai berikut:
+
+```mermaid
+flowchart TD
+    A([MULAI]) --> B[Inisialisasi GLFW, GLEW, dan Window]
+    B --> C[Mempersiapkan shader, buffer, dan parameter orbital]
+    C --> D{Window masih aktif?}
+    D -- Ya --> E{Ada input user?}
+    E -- Ya --> F[Update kamera dan parameter orbital]
+    E -- Tidak --> G[Kalkulasi animasi dan pergerakan partikel]
+    F --> G
+    G --> H[Render frame dan tukar buffer]
+    H --> I[Poll events]
+    I --> D
+    D -- Tidak --> J[Bersihkan memori dan resource OpenGL]
+    J --> K([SELESAI])
+```
+
+Gambar 2.2 Alur Kerja Program
+
+2.3.3 Desain Interaksi
+Desain interaksi pada project ini berfokus pada pengendalian parameter orbital dan sudut pandang kamera. Pada mode 3D, keyboard digunakan untuk mengubah nilai bilangan kuantum serta jumlah partikel, sedangkan mouse digunakan untuk memutar kamera dan melakukan zoom. Pada mode 2D tertentu, interaksi juga dapat digunakan untuk memicu perubahan energi atau memunculkan gelombang secara langsung.
+
+Tabel 2.1 Pemetaan Desain Interaksi
+Perangkat Input | Tombol / Aksi | Fungsi Interaksi | Mode
+Keyboard | W / S | Menambah atau mengurangi nilai n | atom_realtime, atom_raytracer
+Keyboard | E / D | Menambah atau mengurangi nilai l | atom_realtime, atom_raytracer
+Keyboard | R / F | Menambah atau mengurangi nilai m | atom_realtime, atom_raytracer
+Keyboard | T / G | Menambah atau mengurangi jumlah partikel | atom_realtime, atom_raytracer
+Mouse | Drag klik kiri / tengah | Memutar kamera orbit | atom_realtime, atom_raytracer
+Mouse | Scroll wheel | Zoom in dan zoom out | atom_realtime, atom_raytracer
+Mouse | Klik kiri | Memunculkan gelombang dari posisi klik | atom.cpp
+Keyboard | W, S, E, D, R, F | Mengubah parameter energi partikel | wave_atom_2d.cpp
+
+2.4 Perancangan Objek Visualisasi 2D dan 3D
+Perancangan objek visualisasi pada project ini tidak berfokus pada model 3D realistis seperti aset lingkungan atau karakter, melainkan pada representasi ilmiah dari atom dan orbital. Oleh karena itu, objek utama yang dirancang adalah partikel, sphere, grid referensi, garis orbit, serta gelombang 2D. Setiap objek dipilih agar mampu menyampaikan informasi fisika kuantum secara visual dengan tetap mempertahankan performa rendering yang baik.
+
+2.4.1 Representasi Geometri Dasar
+Pada mode 2D, atom direpresentasikan menggunakan lingkaran dan garis yang digambar langsung dengan primitive OpenGL. Elektron divisualisasikan sebagai titik atau partikel kecil yang bergerak mengelilingi inti atom, sementara lintasan dan gelombang divisualisasikan dengan line strip dan line loop. Pada mode realtime 3D, setiap partikel orbital direpresentasikan sebagai sphere kecil yang dihasilkan secara prosedural dari pembagian stack dan sector. Selain itu, project juga menambahkan grid sebagai acuan ruang tiga dimensi agar bentuk orbital lebih mudah diamati.
+
+2.4.2 Pewarnaan Berdasarkan Intensitas Probabilitas
+Warna pada partikel tidak ditentukan secara acak, melainkan dihitung dari intensitas distribusi probabilitas orbital. Project ini menggunakan fungsi pewarnaan seperti `heatmap_fire` dan `inferno` untuk memetakan nilai probabilitas menjadi gradasi warna dari gelap ke terang. Dengan pendekatan ini, daerah orbital yang memiliki probabilitas lebih tinggi tampil lebih jelas sehingga bentuk spasial orbital dapat dikenali dengan lebih mudah.
+
+2.4.3 Visualisasi Probability Flow dan Pergerakan Partikel
+Pada mode realtime 3D dan raytracer, partikel tidak hanya ditempatkan secara statis, tetapi juga diperbarui berdasarkan pendekatan probability flow. Vektor gerak partikel dihitung dari posisi partikel dalam koordinat bola, lalu diproyeksikan kembali ke koordinat kartesius untuk menciptakan gerakan orbital yang terlihat dinamis. Pendekatan ini menjadikan visualisasi lebih hidup dan membantu pengguna memahami bahwa orbital merupakan distribusi probabilitas yang memiliki pola arah tertentu.
+
+2.4.4 Representasi Sphere pada Mode Raytracer
+Mode raytracer menggunakan pendekatan berbeda dibanding mode realtime. Pada mode ini, partikel disimpan sebagai data sphere yang berisi posisi pusat, radius, dan warna. Data tersebut dikirim ke GPU melalui Shader Storage Buffer Object (SSBO), lalu dirender menggunakan fragment shader fullscreen yang melakukan perhitungan ray-sphere intersection. Pendekatan ini memungkinkan visualisasi dengan efek pencahayaan dan bayangan yang lebih kaya dibanding render rasterisasi biasa.
+
+2.5 Perancangan Animasi dan Dinamika Orbital
+Perancangan animasi pada project ini difokuskan pada pergerakan partikel dan perubahan tampilan orbital secara dinamis. Berbeda dengan animasi berbasis karakter atau koreografi objek, animasi pada sistem ini lebih menekankan pada sinkronisasi antara perubahan parameter fisika, posisi partikel, dan respon visual yang muncul di layar.
+
+2.5.1 Koordinasi Transformasi Partikel
+Setiap partikel orbital memiliki posisi yang dihitung dari hasil sampling dan diperbarui secara periodik. Pada mode 2D, transformasi partikel terutama berupa rotasi dan translasi sederhana di sekitar inti atom. Pada mode 3D, partikel diperbarui berdasarkan radius, sudut polar, sudut azimut, serta perubahan arah probability flow. Koordinasi transformasi ini dirancang agar pergerakan partikel tetap halus dan konsisten dengan bentuk orbital yang sedang divisualisasikan.
+
+2.5.2 Sinkronisasi Input dan Perubahan Parameter
+Animasi visual sangat dipengaruhi oleh input pengguna. Ketika nilai n, l, m, atau jumlah partikel diubah melalui keyboard, sistem akan melakukan regenerasi distribusi partikel dan memperbarui tampilan orbital. Dengan demikian, setiap input menghasilkan feedback visual langsung yang menunjukkan bagaimana bentuk orbital berubah ketika parameter kuantum dimodifikasi.
+
+2.5.3 Integrasi Pergerakan Kamera dan Fokus Objek
+Pada mode 3D, animasi tidak hanya berasal dari partikel tetapi juga dari pergerakan kamera. Kamera orbit dirancang untuk memungkinkan pengguna mengamati orbital dari berbagai sisi tanpa mengubah posisi pusat visualisasi. Rotasi kamera menggunakan drag mouse, sedangkan perubahan radius pandang menggunakan scroll. Integrasi ini penting agar objek utama tetap menjadi fokus, sementara pengguna tetap memiliki kebebasan eksplorasi visual.
+
+2.5.4 Manajemen Dinamika Antar Mode
+Project ini memiliki beberapa mode visualisasi dengan karakteristik yang berbeda, sehingga dinamika tiap mode dirancang terpisah. Mode `atom.cpp` dan `wave_atom_2d.cpp` lebih ringan serta menekankan eksperimen visual dasar. Mode `atom_realtime.cpp` difokuskan pada animasi realtime dengan jumlah partikel besar. Mode `atom_raytracer.cpp` memprioritaskan kualitas pencahayaan dan representasi sphere melalui shader raytracing. Pemisahan ini membuat tiap mode dapat dikembangkan sesuai tujuannya masing-masing.
+
+2.6 Implementasi dengan OpenGL
+Implementasi project dilakukan menggunakan OpenGL sebagai inti proses rendering. Menariknya, project ini menggabungkan dua pendekatan, yaitu pendekatan legacy untuk beberapa visualisasi 2D dan pendekatan programmable pipeline untuk mode 3D. Dengan demikian, project ini tidak hanya menunjukkan penggunaan OpenGL modern, tetapi juga memperlihatkan transisi dari teknik rendering sederhana menuju teknik yang lebih lanjut.
+
+2.6.1 Inisialisasi Environment dan Manajemen Windowing
+Setiap executable pada project ini diawali dengan inisialisasi GLFW untuk membuat window dan context OpenGL. Setelah window berhasil dibuat, GLEW digunakan untuk memuat fungsi-fungsi OpenGL yang tersedia pada perangkat. Pada mode 3D, sistem juga mengaktifkan fitur seperti depth testing agar objek dapat dirender sesuai kedalamannya. Tahap inisialisasi ini merupakan fondasi agar seluruh pipeline grafis dapat berjalan dengan baik.
+
+2.6.2 Arsitektur Rendering Pipeline dan Shader
+Mode 2D pada project masih menggunakan fungsi seperti `glBegin`, `glEnd`, `glMatrixMode`, dan `glOrtho` untuk menggambar primitive secara langsung. Sementara itu, mode realtime 3D dan raytracer telah menggunakan shader berbasis GLSL. Pada mode realtime, vertex shader dan fragment shader digunakan untuk mentransformasikan sphere kecil yang mewakili partikel orbital. Pada mode raytracer, shader fullscreen digunakan untuk menghitung tabrakan sinar dengan sphere secara langsung di sisi GPU.
+
+2.6.3 Sistem Koordinat dan Transformasi
+Library GLM digunakan untuk mempermudah perhitungan transformasi linier pada mode 3D. Sistem memanfaatkan matriks model, view, dan projection agar objek dapat ditampilkan dalam perspektif yang tepat. Kamera dihitung dengan pendekatan orbit menggunakan parameter radius, azimuth, dan elevation, kemudian dikonversi menjadi posisi kartesius dengan fungsi `lookAt`. Pada sisi simulasi, posisi partikel juga banyak diproses dalam bentuk koordinat bola sebelum diterjemahkan kembali ke koordinat kartesius.
+
+2.6.4 Manajemen Render Loop dan Sinkronisasi Frame
+Setelah inisialisasi selesai, program memasuki render loop utama. Di dalam loop ini, sistem membaca input pengguna, memperbarui posisi partikel atau kamera, membersihkan buffer layar, menggambar frame baru, lalu menukar buffer menggunakan `glfwSwapBuffers`. Siklus ini diulang terus selama window masih aktif. Pola ini memastikan visualisasi berjalan secara real-time dan tetap responsif terhadap perubahan input maupun parameter simulasi.
+
+2.7 Pengujian Sistem
+Pengujian sistem dilakukan untuk memastikan bahwa setiap mode visualisasi, interaksi pengguna, dan proses build berjalan sesuai harapan. Karena project terdiri atas beberapa executable dengan karakteristik berbeda, maka pengujian difokuskan pada tiga aspek utama, yaitu kualitas visual, performa komputasi, dan validasi interaksi.
+
+2.7.1 Pengujian Kualitas Visual
+Pengujian kualitas visual bertujuan memastikan bahwa bentuk orbital, warna partikel, dan pencahayaan tampil sesuai rancangan. Pada mode 2D, pengujian dilakukan dengan memeriksa apakah garis orbit, partikel, dan gelombang terlihat stabil saat dirender. Pada mode realtime 3D, pengujian menilai apakah distribusi partikel membentuk pola orbital yang dapat dikenali dan apakah perubahan warna intensitas tampak jelas. Pada mode raytracer, perhatian utama diberikan pada hasil pencahayaan, bayangan, dan keterbacaan bentuk sphere.
+
+2.7.2 Pengujian Kinerja Komputasi
+Pengujian kinerja dilakukan dengan mengamati respons aplikasi ketika jumlah partikel diperbesar. Mode realtime 3D diuji untuk memastikan proses render tetap berjalan responsif ketika jumlah partikel meningkat secara signifikan. Selain itu, mode raytracer diuji untuk memastikan beban shader tetap dapat dijalankan secara stabil pada perangkat yang mendukung. Hasil pengujian kinerja ini menjadi dasar untuk menentukan batas jumlah partikel yang masih nyaman digunakan dalam eksplorasi interaktif.
+
+2.7.3 Pengujian Validasi Interaksi
+Pengujian validasi interaksi difokuskan pada kestabilan input keyboard dan mouse. Pengguna menguji perubahan nilai n, l, m, serta jumlah partikel untuk memastikan sistem memperbarui visualisasi tanpa crash. Drag mouse diuji untuk memastikan kamera orbit bergerak dengan halus, sedangkan scroll diuji untuk memastikan zoom bekerja dengan benar. Pada mode 2D, pengujian juga mencakup klik mouse dan perubahan energi untuk memastikan umpan balik visual muncul sesuai aksi yang diberikan.
+
+Tabel 2.2 Skenario Pengujian Sistem
+Aspek Uji | Skenario | Hasil yang Diharapkan
+Build sistem | Menjalankan konfigurasi CMake dan kompilasi semua target | Seluruh executable berhasil dibangun tanpa error
+Visual 2D | Menjalankan `atom.cpp` dan `wave_atom_2d.cpp` | Orbit, partikel, dan gelombang tampil normal
+Visual 3D | Menjalankan `atom_realtime.cpp` | Orbital tampil dalam bentuk partikel 3D dan kamera dapat bergerak
+Raytracer | Menjalankan `atom_raytracer.cpp` | Sphere orbital, pencahayaan, dan bayangan tampil dengan benar
+Interaksi keyboard | Mengubah n, l, m, dan jumlah partikel | Tampilan orbital berubah sesuai input
+Interaksi mouse | Drag dan scroll kamera | Kamera berotasi dan zoom bekerja stabil
+
+2.8 Tools dan Perangkat
+Pengembangan project ini memerlukan sejumlah tools dan pustaka yang mendukung proses pemrograman, kompilasi, visualisasi, serta komputasi ilmiah. Pemilihan tools didasarkan pada kompatibilitasnya dengan OpenGL dan kemudahan integrasinya dalam workflow pengembangan C++ modern.
+
+Tabel 2.3 Daftar Tools dan Pustaka Pengembangan
+Komponen | Versi | Peran dalam Sistem
+C++ | C++17 | Bahasa pemrograman utama untuk seluruh executable visualisasi
+OpenGL | 3.3+ dan 4.3 pada shader tertentu | API grafis utama untuk rendering 2D, 3D, dan raytracing berbasis shader
+GLFW | 3.x | Pembuatan window, context OpenGL, dan manajemen input keyboard serta mouse
+GLEW | 2.x | Memuat fungsi-fungsi OpenGL modern pada saat runtime
+GLM | 0.9+ / 1.x | Operasi vektor, matriks, transformasi, dan kalkulasi kamera
+CMake | 3.x+ | Sistem build lintas platform untuk mengonfigurasi dan membangun project
+vcpkg | terbaru | Manajemen dependency eksternal seperti GLFW, GLEW, dan GLM
+Python | 3.x | Menjalankan script pendukung `schrodinger.py`
+NumPy | 1.x | Operasi numerik pada script pendukung
+SciPy | 1.x | Fungsi ilmiah untuk spherical harmonic dan komputasi orbital
+Visual Studio 2022 / VS Code / Cursor | - | Lingkungan pengembangan, editing source code, dan debugging
+Git | terbaru | Manajemen versi source code project
+
+Secara perangkat keras, project ini memerlukan komputer atau laptop dengan prosesor modern, RAM yang memadai, serta GPU yang mendukung OpenGL. Untuk mode realtime 3D, perangkat grafis kelas menengah sudah cukup untuk menjalankan visualisasi dengan jumlah partikel terbatas. Namun, untuk mode raytracer, kebutuhan GPU menjadi lebih tinggi karena proses shader yang lebih kompleks dan jumlah sphere yang besar dapat meningkatkan beban komputasi.
